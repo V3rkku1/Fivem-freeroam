@@ -3,10 +3,10 @@ game 'gta5'
 lua54 'yes'
 
 name 'fr_housing'
-description 'Apartments: buy from Dynasty 8 (hub), enter, private interior per owner, wardrobe, spawn at home'
+description 'Apartments and executive offices: buy from Dynasty 8 (hub), private interiors, bundled garages, office safe income'
 
 shared_scripts { '@fr_core/shared/lib.lua', 'config.lua' }
 server_scripts { '@oxmysql/lib/MySQL.lua', 'server/*.lua' }
 client_scripts { 'client/*.lua' }
 
-dependencies { 'fr_core', 'fr_ui', 'fr_data' }
+dependencies { 'fr_core', 'fr_ui', 'fr_data', 'fr_garage' }

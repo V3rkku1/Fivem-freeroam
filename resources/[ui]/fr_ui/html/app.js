@@ -208,7 +208,7 @@ const Tabs = {
                     ${h.owned
                         ? `<div class="row"><button data-act="gpsHouse" data-id="${esc(h.id)}">${t('gps')}</button><button class="btn danger" data-act="sellHouse" data-id="${esc(h.id)}" data-price="${h.sell}">${t('sell')}</button></div>`
                         : h.rank > lvl ? `<span class="tag">🔒 ${t('rank')} ${h.rank}</span>`
-                        : `<div class="row"><button data-act="gpsHouse" data-id="${esc(h.id)}">${t('gps')}</button><button class="btn primary" data-act="buyHouse" data-id="${esc(h.id)}" ${d.count >= d.max ? 'disabled' : ''}>${t('buy')}</button></div>`}</div></div>
+                        : `<div class="row"><button data-act="gpsHouse" data-id="${esc(h.id)}">${t('gps')}</button><button class="btn primary" data-act="buyHouse" data-id="${esc(h.id)}" ${h.full ? 'disabled' : ''}>${t('buy')}</button></div>`}</div></div>
                 </div>`).join('')}</div>`;
         }
         if (S.gsub === 'properties') {
@@ -273,7 +273,7 @@ const Tabs = {
             ${panel(0, `<h3>${t('adm_players')}</h3><div class="form row">
                 <input id="adm-reason" placeholder="${t('adm_reason')}"><input id="adm-hours" type="number" min="0" placeholder="${t('adm_hours')}"><input id="adm-amount" type="number" min="1" placeholder="${t('adm_amount')}"></div>
                 <table><tr><th>ID</th><th>${t('player')}</th><th>${t('activity')}</th><th></th></tr>${players.map(p => `<tr><td>${p.id}</td><td>${esc(p.name)} <span class="muted small">${t('level', p.level)}</span></td><td class="muted">${esc(p.activity)}</td>
-                <td class="row"><button data-act="adm" data-a="kick" data-id="${p.id}">${t('adm_kick')}</button><button class="danger" data-act="adm" data-a="ban" data-id="${p.id}">${t('adm_ban')}</button><button data-act="adm" data-a="money" data-id="${p.id}">${t('adm_money')}</button></td></tr>`).join('')}</table>`, 'wide-col')}
+                <td class="row"><button data-act="adm" data-a="kick" data-id="${p.id}">${t('adm_kick')}</button><button class="danger" data-act="adm" data-a="ban" data-id="${p.id}">${t('adm_ban')}</button><button data-act="adm" data-a="money" data-id="${p.id}">${t('adm_money')}</button><button data-act="adm" data-a="xp" data-id="${p.id}">${t('adm_xp')}</button></td></tr>`).join('')}</table>`, 'wide-col')}
             ${panel(1, `<h3>${t('adm_world')}</h3><div class="form"><label>${t('adm_weather')}<select id="adm-weather">${opts((world?.weathers || []).map(w => [w, w]), world?.weather)}</select></label>
                 <label>${t('adm_hour')}<input id="adm-hour" type="number" min="0" max="23" value="${world?.hour ?? 12}"></label>
                 <label class="row spread">${t('adm_freeze')}<button class="switch ${world?.freeze ? 'on' : ''}" id="adm-freeze" data-act="toggleClass"></button></label>

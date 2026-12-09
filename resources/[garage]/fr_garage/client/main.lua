@@ -33,27 +33,48 @@ CreateThread(function()
     BeginTextCommandSetBlipName('STRING')
     AddTextComponentSubstringPlayerName(S.impoundLot)
     EndTextCommandSetBlipName(b)
-    for _, i in pairs(Config.Interiors) do if i.ipl then RequestIpl(i.ipl) end end
+    for _, i in pairs(Config.Interiors) do
+        if i.ipl then
+            RequestIpl(i.ipl)
+            local id = GetInteriorAtCoords(i.anchor.x, i.anchor.y, i.anchor.z)
+            if id ~= 0 then
+                for _, set in ipairs(Config.OfficeGarageSets) do ActivateInteriorEntitySet(id, set) end
+                RefreshInterior(id)
+            end
+        end
+    end
 end)
 
--- Inside: exit door, elevator, drive-out key.
+-- Inside: exit door, elevator, drive-out key. Spots come from the saved layout (GlobalState.frLayouts) or config.
 local function onFoot() return garage() and not IsPedInAnyVehicle(PlayerPedId(), false) end
-for name, i in pairs(Config.Interiors) do
-    FR.point({ coords = i.exit, radius = 1.5, label = S.leaveGarage,
-        cond = function() return onFoot() and garage().interior == name end,
-        onPress = function() FR.await('garage:leave', {}) end })
-    if i.elevator then
-        FR.point({ coords = i.elevator, radius = 1.5, label = S.elevator,
-            cond = function() return onFoot() and garage().interior == name and garage().floors > 1 end,
-            onPress = function()
-                local items = {}
-                for f = 1, garage().floors do
-                    items[#items + 1] = { label = S.floor:format(f), right = f == garage().floor and '•' or '', call = 'garage:floor', data = { floor = f }, close = true }
-                end
-                TriggerEvent('fr_ui:open', 'menu', { title = S.elevatorTitle, items = items })
-            end })
+local FAR = vector3(0.0, 0.0, -1000.0)
+local exits, elevators = {}, {}
+local function v3(t) return t and vector3(t.x, t.y, t.z) end
+local function applyLayouts(saved)
+    for name, i in pairs(Config.Interiors) do
+        local l = (saved or {})[name] or {}
+        exits[name].coords = v3(l.entry) or v3(i.entry) or FAR
+        elevators[name].coords = v3(l.elevator) or i.elevator or FAR
     end
 end
+for name in pairs(Config.Interiors) do
+    exits[name] = { coords = FAR, radius = 1.5, label = S.leaveGarage,
+        cond = function() return onFoot() and garage().interior == name end,
+        onPress = function() FR.await('garage:leave', {}) end }
+    elevators[name] = { coords = FAR, radius = 1.5, label = S.elevator,
+        cond = function() return onFoot() and garage().interior == name and garage().floors > 1 end,
+        onPress = function()
+            local items = {}
+            for f = 1, garage().floors do
+                items[#items + 1] = { label = S.floor:format(f), right = f == garage().floor and '•' or '', call = 'garage:floor', data = { floor = f }, close = true }
+            end
+            TriggerEvent('fr_ui:open', 'menu', { title = S.elevatorTitle, items = items })
+        end }
+    FR.point(exits[name])   -- the loop reads p.coords every pass, so applyLayouts can move them
+    FR.point(elevators[name])
+end
+applyLayouts(GlobalState.frLayouts)
+AddStateBagChangeHandler('frLayouts', 'global', function(_, _, v) applyLayouts(v) end)
 
 local driveLoop = false
 AddStateBagChangeHandler('garage', ('player:%d'):format(GetPlayerServerId(PlayerId())), function(_, _, g)

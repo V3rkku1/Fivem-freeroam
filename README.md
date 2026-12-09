@@ -32,6 +32,7 @@ Do **not** run `spawnmanager` or `basic-gamemode`: `fr_core` owns spawning.
 | `[ui]` | `fr_chat` | Theme for the cfx `chat` resource. Ensure it after `chat`. |
 | `[freeroam]` | `fr_freeroam` | Spawn picker, loadouts, passive mode, interaction menu (M), emotes, weather/clock, freeroam events. |
 | `[garage]` | `fr_garage` | Properties, garages and interiors, personal vehicles, mechanic, insurance, impound, dealer, mod shop. |
+| `[housing]` | `fr_housing` | Apartments and executive offices (Dynasty 8 in the hub), private interiors, bundled garages, office safe income. |
 | `[gamemodes]` | `fr_gamemodes` | Manager, matchmaking, parties, and modes: TDM, FFA, Racing, CTF, KOTH, LTS, Derby, Cops & Robbers, Vigilante, Hunted. |
 
 Everything a player sees or earns is set in each resource's `config.lua`: strings, prices, spawns, rewards, keys.
@@ -117,11 +118,21 @@ Manager flow:
 
 The manifest globs `modes/*/`, so no other file changes are needed.
 
+## Testing apartments and offices
+
+1. Make sure `ensure fr_housing` is in `server.cfg` (after `fr_garage`). Restart; the console prints `[fr_data] applied 003_office_safe`.
+2. Give yourself admin (see Install), join, open **F1 › Admin**. Type an amount and press **Give $** (and **Give XP**: apartments need a rank).
+3. **F1 › Garage › Apartments**: press **GPS** on one, then **Buy**. Its garage is added to **My vehicles › garages** automatically.
+4. Walk to the marker, press **E** to enter. Inside, **M › Apartment / Office**: wardrobe, **Go to garage**, office safe, leave.
+5. First time in each garage interior, as admin, a freecam opens: place the entry spot, the elevator (multi-floor garages), then every parking spot (Enter place, Backspace undo, scroll rotate, Esc cancel). It is saved to `[garage]/fr_garage/data/layouts.json` for everyone. Non-admins cannot enter a garage until it is set up. Redo with `/frgaragesetup` inside.
+
+Offices: Maze Bank West, Arcadius, Lombank West, Maze Bank Tower. Each comes with a 60-car office garage (3 floors × 20). The safe fills with `Config.Office.income` every `interval` seconds, up to `cap`.
+
 ## Calibration (do this before going live)
 
 Coordinates were written without in-game testing and are approximate:
-- Garage interior bays and elevator points
-- Property entrances
+- Garage entrances (Dynasty 8, apartment and office garages)
+- Apartment and office entrances and interior spots
 - Race checkpoints
 - C&R banks, vaults and escape points
 - Hunted escape zones

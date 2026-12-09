@@ -100,10 +100,7 @@ local function buildMenu()
     end
     local house = LocalPlayer.state.house
     if house then
-        items[#items + 1] = { label = S.menuHouse, items = {
-            { label = S.menuWardrobe, ['local'] = 'creator:open', data = { tabs = { 'apparel', 'hair' } }, close = true },
-            { label = S.menuLeaveHouse, call = 'house:leave', close = true },
-        } }
+        items[#items + 1] = { label = S.menuHouse, ['local'] = 'house:menu' }   -- built by fr_housing
     end
     if inFreeroam or house then
         items[#items + 1] = { label = S.menuAppearance, ['local'] = 'creator:open', data = {}, close = true }

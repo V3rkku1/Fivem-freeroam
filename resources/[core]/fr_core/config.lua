@@ -39,7 +39,7 @@ Config.Strings = {
     starting = 'Server is starting, try again in a moment.',
     kicked = 'Kicked: %s',
     announce = 'Announcement',
-    moneyGiven = 'Received $%s',
+    moneyGiven = 'Received $%s', xpGiven = 'Received %s XP',
     never = 'never',
     badName = 'Use a first and last name: 2-14 letters each.',
     charSaved = 'Character saved',

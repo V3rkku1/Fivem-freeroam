@@ -8,12 +8,12 @@ local function refreshBlips()
     for _, h in ipairs(Config.Houses) do
         local mine = owned[h.id]
         local b = AddBlipForCoord(h.entrance.x, h.entrance.y, h.entrance.z)
-        SetBlipSprite(b, mine and 40 or 374)
+        SetBlipSprite(b, h.office and 475 or mine and 40 or 374)
         SetBlipColour(b, mine and 2 or 0)
         SetBlipScale(b, mine and 0.9 or 0.7)
         SetBlipAsShortRange(b, not mine)
         BeginTextCommandSetBlipName('STRING')
-        AddTextComponentSubstringPlayerName(mine and S.home or S.forSale)
+        AddTextComponentSubstringPlayerName(h.office and (mine and S.officeBlip or S.officeForSale) or mine and S.home or S.forSale)
         EndTextCommandSetBlipName(b)
         blips[h.id] = b
     end
@@ -55,7 +55,7 @@ end
 local function outside() return LocalPlayer.state.bucket == 0 and not IsPedInAnyVehicle(PlayerPedId(), false) end
 for _, h in ipairs(Config.Houses) do
     local door = vector3(h.entrance.x, h.entrance.y, h.entrance.z)
-    FR.point({ coords = door, radius = 1.5, label = S.enter,
+    FR.point({ coords = door, radius = 1.5, label = h.office and S.enterOffice or S.enter,
         cond = function() return owned[h.id] and outside() end,
         onPress = function() enter(h) end })
     FR.point({ coords = door, radius = 1.5, label = S.view,
@@ -68,6 +68,28 @@ for _, h in ipairs(Config.Houses) do
             } })
         end })
 end
+
+-- Executive office interiors are IPLs; load them for everyone so the buildings look right too.
+CreateThread(function()
+    for _, i in pairs(Config.Interiors) do if i.ipl then RequestIpl(i.ipl) end end
+end)
+
+-- In-property section of the M menu: wardrobe, garage elevator, office safe, leave.
+AddEventHandler('fr_ui:nui:house:menu', function(_, cb)
+    local st = LocalPlayer.state.house
+    local h
+    for _, x in ipairs(Config.Houses) do if st and x.id == st.id then h = x end end
+    if not h then return cb(false) end
+    local items = { { label = S.wardrobe, ['local'] = 'creator:open', data = { tabs = { 'apparel', 'hair' } }, close = true } }
+    if h.garage then items[#items + 1] = { label = S.toGarage, desc = S.toGarageDesc, call = 'house:toGarage', close = true } end
+    if h.office then
+        local o, amount = Config.Office, FR.await('house:safe') or 0
+        items[#items + 1] = { label = S.safe, right = '$' .. money(amount), desc = S.safeDesc:format(o.interval // 60, money(o.cap)),
+            call = 'house:safe', data = { collect = true }, close = true }
+    end
+    items[#items + 1] = { label = S.leaveMenu, call = 'house:leave', close = true }
+    cb({ title = h.office and S.menuOffice or S.menuApartment, items = items })
+end)
 
 -- Exit marker inside (at the arrival spot) + wardrobe hint via the interaction menu (M).
 for name, i in pairs(Config.Interiors) do

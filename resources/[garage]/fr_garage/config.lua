@@ -9,38 +9,27 @@ Config.Tiers = {
     ['10car'] = { label = '10-Car Garage', slots = 10, floors = 1, interior = 'high', basePrice = 180000 },
     ['20car'] = { label = '20-Car Garage', slots = 20, floors = 2, interior = 'high', basePrice = 400000 },
     ['50car'] = { label = '50-Car Garage', slots = 50, floors = 5, interior = 'high', basePrice = 1100000 },
+    office    = { label = 'Office Garage', slots = 60, floors = 3, basePrice = 0 },   -- interior set per property
 }
 
--- GTA Online garage interiors (always loaded, no IPL needed; `ipl` is requested when set).
--- Bays are { x, y, z, heading }. Calibrate with /frpos inside the interior if a car clips.
+-- GTA Online garage interiors. Vehicle bays (and entry/elevator spots) are placed in-game:
+-- the first admin to enter an interior gets a freecam setup, saved to data/layouts.json.
+-- /frgaragesetup inside a garage redoes it. entry/exit/elevator here are only defaults.
+-- anchor = where the setup starts when no entry exists yet. ipl/sets load Import/Export office garages.
 Config.Interiors = {
-    low = {
-        entry = vector4(179.1, -1000.8, -99.0, 90.0),
-        exit = vector3(179.1, -1000.8, -99.0),
-        bays = { vector4(175.2, -1004.0, -99.4, 180.0), vector4(171.2, -1004.0, -99.4, 180.0) },
-    },
-    mid = {
-        entry = vector4(207.1, -999.0, -99.0, 90.0),
-        exit = vector3(207.1, -999.0, -99.0),
-        bays = {
-            vector4(192.9, -996.9, -99.4, 180.0), vector4(197.6, -996.9, -99.4, 180.0), vector4(202.3, -996.9, -99.4, 180.0),
-            vector4(192.9, -1004.2, -99.4, 0.0), vector4(197.6, -1004.2, -99.4, 0.0), vector4(202.3, -1004.2, -99.4, 0.0),
-        },
-    },
-    high = {
-        entry = vector4(240.7, -1004.7, -99.0, 90.0),
-        exit = vector3(240.7, -1004.7, -99.0),
-        elevator = vector3(238.0, -1004.7, -99.0),
-        bays = {
-            vector4(223.4, -997.0, -99.4, 225.0), vector4(223.4, -1001.0, -99.4, 225.0), vector4(223.4, -1005.0, -99.4, 225.0),
-            vector4(223.4, -1009.0, -99.4, 225.0), vector4(223.4, -1013.0, -99.4, 225.0),
-            vector4(232.5, -997.0, -99.4, 135.0), vector4(232.5, -1001.0, -99.4, 135.0), vector4(232.5, -1005.0, -99.4, 135.0),
-            vector4(232.5, -1009.0, -99.4, 135.0), vector4(232.5, -1013.0, -99.4, 135.0),
-        },
-    },
+    low = { entry = vector4(179.1, -1000.8, -99.0, 90.0) },
+    mid = { entry = vector4(207.1, -999.0, -99.0, 90.0) },
+    high = { entry = vector4(240.7, -1004.7, -99.0, 90.0), elevator = vector3(238.0, -1004.7, -99.0) },
+    office_arcadius = { anchor = vector3(-191.01, -579.14, 136.0), ipl = 'imp_dt1_02_cargarage_a' },
+    office_mbt      = { anchor = vector3(-84.22, -823.09, 222.0), ipl = 'imp_dt1_11_cargarage_a' },
+    office_lombank  = { anchor = vector3(-1581.11, -567.25, 86.5), ipl = 'imp_sm_13_cargarage_a' },
+    office_mbw      = { anchor = vector3(-1388.84, -478.74, 57.1), ipl = 'imp_sm_15_cargarage_a' },
 }
+-- Entity sets switched on in every office garage (decor, lights, floor numbers).
+Config.OfficeGarageSets = { 'garage_decor_01', 'lighting_option01', 'numbering_style01_n1' }
 
 -- Properties: price = tier.basePrice * mult. entrance = walk/drive-in marker, exit = where cars come out.
+-- bundled = comes with an apartment or office (fr_housing): not sold here, not counted in MaxGarages.
 Config.Properties = {
     { id = 'sandy_2',     label = 'Alhambra Dr Garage',     area = 'Sandy Shores',  tier = '2car',  mult = 0.6, entrance = vector3(1700.0, 3600.0, 35.4), exit = vector4(1705.0, 3592.0, 35.4, 210.0) },
     { id = 'davis_2',     label = 'Grove St Garage',        area = 'Davis',         tier = '2car',  mult = 0.8, entrance = vector3(-58.0, -1835.0, 26.6), exit = vector4(-64.0, -1840.0, 26.6, 140.0) },
@@ -50,6 +39,20 @@ Config.Properties = {
     { id = 'paleto_10',   label = 'Paleto Blvd Garage',     area = 'Paleto Bay',    tier = '10car', mult = 0.7, entrance = vector3(-250.0, 6250.0, 31.4), exit = vector4(-243.0, 6243.0, 31.4, 225.0) },
     { id = 'rockford_20', label = 'Rockford Hills Garage',  area = 'Rockford Hills', tier = '20car', mult = 1.4, entrance = vector3(-650.0, -300.0, 35.0), exit = vector4(-643.0, -306.0, 35.0, 210.0) },
     { id = 'pillbox_50',  label = 'Pillbox Hill Tower',     area = 'Pillbox Hill',  tier = '50car', mult = 1.6, entrance = vector3(-75.0, -818.0, 26.0), exit = vector4(-68.0, -812.0, 26.0, 250.0) },
+
+    -- Apartment garages (fr_housing Config.Houses[].garage). Calibrate entrances with /frpos.
+    { id = 'apt_forum_dr',  label = '1 Forum Drive Garage',      area = 'Strawberry',     tier = '2car',  mult = 0, bundled = true, entrance = vector3(-20.5, -1446.0, 30.6), exit = vector4(-24.0, -1450.0, 30.6, 180.0) },
+    { id = 'apt_zancudo_av', label = '0232 Zancudo Ave Garage', area = 'Sandy Shores',   tier = '2car',  mult = 0, bundled = true, entrance = vector3(1979.0, 3820.0, 32.4), exit = vector4(1983.0, 3824.0, 32.4, 300.0) },
+    { id = 'apt_amarillo',  label = '1645 Amarillo Vista Garage', area = 'El Burro',      tier = '6car',  mult = 0, bundled = true, entrance = vector3(1279.0, -1714.0, 54.5), exit = vector4(1283.0, -1710.0, 54.5, 20.0) },
+    { id = 'apt_delperro',  label = 'Del Perro Heights Garage',  area = 'Del Perro',      tier = '10car', mult = 0, bundled = true, entrance = vector3(-1452.0, -502.0, 32.0), exit = vector4(-1457.0, -498.0, 32.0, 35.0) },
+    { id = 'apt_tinsel',    label = 'Tinsel Towers Garage',      area = 'Rockford Hills', tier = '10car', mult = 0, bundled = true, entrance = vector3(-624.0, 56.0, 43.7), exit = vector4(-628.0, 60.0, 43.7, 90.0) },
+    { id = 'apt_integrity', label = '4 Integrity Way Garage',    area = 'Pillbox Hill',   tier = '10car', mult = 0, bundled = true, entrance = vector3(-29.0, -614.0, 35.3), exit = vector4(-24.0, -609.0, 35.3, 250.0) },
+
+    -- Office garages (Executive offices in fr_housing).
+    { id = 'off_arcadius', label = 'Arcadius Garage',        area = 'Pillbox Hill', tier = 'office', interior = 'office_arcadius', mult = 0, bundled = true, entrance = vector3(-144.0, -577.0, 32.4), exit = vector4(-148.0, -571.0, 32.4, 160.0) },
+    { id = 'off_mbt',      label = 'Maze Bank Tower Garage', area = 'Pillbox Hill', tier = 'office', interior = 'office_mbt',      mult = 0, bundled = true, entrance = vector3(-84.0, -786.0, 38.4), exit = vector4(-89.0, -780.0, 38.0, 20.0) },
+    { id = 'off_lombank',  label = 'Lombank West Garage',    area = 'Del Perro',    tier = 'office', interior = 'office_lombank',  mult = 0, bundled = true, entrance = vector3(-1538.0, -576.0, 25.7), exit = vector4(-1533.0, -580.0, 25.7, 215.0) },
+    { id = 'off_mbw',      label = 'Maze Bank West Garage',  area = 'Del Perro',    tier = 'office', interior = 'office_mbw',      mult = 0, bundled = true, entrance = vector3(-1362.0, -471.0, 31.6), exit = vector4(-1357.0, -475.0, 31.6, 215.0) },
 }
 
 -- Personal vehicles
@@ -233,6 +236,10 @@ Config.Strings = {
     stock = 'Stock', on = 'On', off = 'Off', level = 'Level %s', extraOn = 'Extra %s on', extraOff = 'Extra %s off', livery = 'Livery %s',
     noneAvailable = 'Nothing available', reason_abandoned = 'abandoned', reason_seized = 'seized by police',
     yourVehicle = 'Personal vehicle', other = 'Other',
+    notSetUp = 'This garage is not set up yet. An admin has to place the parking spots first.',
+    setupStep = '~b~%s~s~~n~Mouse look, WASD move, Space/Ctrl up/down, Shift fast~n~Scroll rotate · ~INPUT_FRONTEND_ACCEPT~ place · ~INPUT_FRONTEND_RRIGHT~ undo · ~INPUT_FRONTEND_PAUSE_ALTERNATE~ cancel',
+    setupEntry = 'Entry: where players appear and leave', setupElevator = 'Elevator (floor switch)', setupBay = 'Parking spot %s / %s',
+    setupSaved = 'Garage layout saved.', setupCancelled = 'Garage setup cancelled.',
     showroom = 'Premium Deluxe Motorsport', openDealer = 'Press ~INPUT_CONTEXT~ to browse vehicles',
     lscBlip = 'Los Santos Customs', notPersonal = 'Los Santos Customs only works on your personal vehicle. Buy one at the dealer, then request it (M > Personal vehicle).',
 }

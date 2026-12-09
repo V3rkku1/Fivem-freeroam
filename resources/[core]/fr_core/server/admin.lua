@@ -37,6 +37,10 @@ FR.callback('admin:player', function(src, data)
         local amount = FR.int(data.amount, 1, 100000000)
         if not amount or not exports.fr_core:addMoney(target, amount) then return false end
         FR.notify(target, Config.Strings.moneyGiven:format(amount), 'success')
+    elseif data.action == 'xp' then
+        local amount = FR.int(data.amount, 1, 10000000)
+        if not amount or not exports.fr_core:addXP(target, amount) then return false end
+        FR.notify(target, Config.Strings.xpGiven:format(amount), 'success')
     else
         return false
     end

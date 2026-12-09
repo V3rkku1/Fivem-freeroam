@@ -59,7 +59,7 @@ Config.Strings = {
     set_hud = 'Show match HUD', keys = 'Keys',
     keyHints = 'F1 hub · M interaction menu · Z (hold) player list · E interact · F5 start Vigilante (in police car)',
 
-    adm_players = 'Players', adm_kick = 'Kick', adm_ban = 'Ban', adm_money = 'Give $', adm_reason = 'Reason',
+    adm_players = 'Players', adm_kick = 'Kick', adm_ban = 'Ban', adm_money = 'Give $', adm_xp = 'Give XP', adm_reason = 'Reason',
     adm_hours = 'Hours (0 = permanent)', adm_amount = 'Amount', adm_world = 'World', adm_weather = 'Weather',
     adm_hour = 'Hour', adm_freeze = 'Freeze time', adm_apply = 'Apply', adm_announce = 'Announcement',
     adm_send = 'Send', adm_matches = 'Matches', adm_end = 'Force end', adm_vehicle = 'Vehicles',

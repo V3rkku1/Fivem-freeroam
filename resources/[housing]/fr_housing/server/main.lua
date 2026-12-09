@@ -7,7 +7,6 @@ local Inst = {}    -- "pid:house" -> { bucket, occ = { [src] = true } }
 
 local function pid(src) return exports.fr_core:getPlayerId(src) end
 local function level(src) return (exports.fr_core:getProfile(src) or {}).level or 1 end
-local function count(t) local n = 0 for _ in pairs(t or {}) do n = n + 1 end return n end
 local function plain(c) return { x = c.x, y = c.y, z = c.z, w = c.w } end
 
 local function loadOwned(src)
@@ -18,7 +17,15 @@ local function loadOwned(src)
         if HOUSES[r.house_id] then mine[r.house_id] = true end
     end
     Owned[src] = mine
+    -- Backfill: owners from before garages were bundled get theirs now (no-op when already granted).
+    for hid in pairs(mine) do if HOUSES[hid].garage then exports.fr_garage:grantProperty(src, HOUSES[hid].garage) end end
     return mine
+end
+
+local function countKind(mine, office)
+    local n = 0
+    for hid in pairs(mine or {}) do if (HOUSES[hid].office == true) == office then n = n + 1 end end
+    return n
 end
 
 local function pushOwned(src)
@@ -43,9 +50,10 @@ FR.callback('house:list', function(src)
     local list = {}
     for _, h in ipairs(Config.Houses) do
         list[#list + 1] = { id = h.id, label = h.label, area = h.area, tierLabel = Config.Interiors[h.interior].label,
-            price = h.price, sell = math.floor(h.price * Config.SellBack), rank = h.rank or 1, hue = h.hue, owned = mine[h.id] == true }
+            price = h.price, sell = math.floor(h.price * Config.SellBack), rank = h.rank or 1, hue = h.hue, owned = mine[h.id] == true,
+            office = h.office == true, full = countKind(mine, h.office == true) >= (h.office and Config.MaxOffices or Config.MaxHouses) }
     end
-    return { list = list, count = count(mine), max = Config.MaxHouses }
+    return { list = list, count = countKind(mine, false), max = Config.MaxHouses }
 end, 2)
 
 FR.callback('house:buy', function(src, d)
@@ -54,11 +62,13 @@ FR.callback('house:buy', function(src, d)
     if not h or not id then return false end
     local mine = Owned[src] or loadOwned(src)
     if mine[h.id] then FR.notify(src, S.alreadyOwn, 'error') return false end
-    if count(mine) >= Config.MaxHouses then FR.notify(src, S.maxHouses, 'error') return false end
+    if h.office and countKind(mine, true) >= Config.MaxOffices then FR.notify(src, S.maxOffices, 'error') return false end
+    if not h.office and countKind(mine, false) >= Config.MaxHouses then FR.notify(src, S.maxHouses, 'error') return false end
     if level(src) < (h.rank or 1) then FR.notify(src, S.needRank:format(h.rank), 'error') return false end
     if not exports.fr_core:removeMoney(src, h.price) then FR.notify(src, S.noMoney, 'error') return false end
     MySQL.insert.await('INSERT INTO player_houses (player_id, house_id) VALUES (?, ?)', { id, h.id })
     mine[h.id] = true
+    if h.garage then exports.fr_garage:grantProperty(src, h.garage) end
     pushOwned(src)
     FR.notify(src, S.bought:format(h.label), 'success')
     return true
@@ -69,6 +79,7 @@ FR.callback('house:sell', function(src, d)
     local mine = Owned[src]
     if not h or not mine or not mine[h.id] then return false end
     if Player(src).state.house then return false end
+    if h.garage and not exports.fr_garage:revokeProperty(src, h.garage) then FR.notify(src, S.insideGarage, 'error') return false end
     local refund = math.floor(h.price * Config.SellBack)
     MySQL.update.await('DELETE FROM player_houses WHERE player_id = ? AND house_id = ?', { pid(src), h.id })
     mine[h.id] = nil
@@ -135,6 +146,34 @@ FR.callback('house:enter', function(src, d)
 end, 1)
 
 FR.callback('house:leave', function(src) return leave(src) end, 1)
+
+local function current(src) local st = Player(src).state.house return st and HOUSES[st.id] end
+
+-- Elevator from the apartment/office down to its garage.
+FR.callback('house:toGarage', function(src)
+    local h = current(src)
+    if not h or not h.garage or not leave(src) then return false end
+    return exports.fr_garage:enterOwned(src, h.garage)
+end, 1)
+
+-- Office safe: income accrues per interval since it was last emptied (or since purchase).
+local function safeAmount(src, h)
+    local secs = MySQL.scalar.await('SELECT TIMESTAMPDIFF(SECOND, COALESCE(safe_at, purchased_at), NOW()) FROM player_houses WHERE player_id = ? AND house_id = ?', { pid(src), h.id }) or 0
+    local o = Config.Office
+    return math.min(o.cap, (secs // o.interval) * o.income)
+end
+
+FR.callback('house:safe', function(src, d)
+    local h = current(src)
+    if not h or not h.office then return false end
+    local amount = safeAmount(src, h)
+    if type(d) ~= 'table' or not d.collect then return amount end
+    if amount <= 0 then FR.notify(src, S.safeEmpty, 'error') return false end
+    MySQL.update.await('UPDATE player_houses SET safe_at = NOW() WHERE player_id = ? AND house_id = ?', { pid(src), h.id })
+    exports.fr_core:addMoney(src, amount)
+    FR.notify(src, S.collected:format(amount), 'success')
+    return true
+end, 1)
 
 AddEventHandler('playerDropped', function()
     local src = source

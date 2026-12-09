@@ -28,6 +28,13 @@ function G.ownedGarage(src, ppid)
     return ppid and MySQL.single.await('SELECT * FROM player_properties WHERE id = ? AND player_id = ?', { ppid, G.pid(src) })
 end
 
+-- Garages bought from Dynasty 8 (apartment/office garages do not count toward MaxGarages).
+function G.boughtCount(list)
+    local n = 0
+    for _, g in ipairs(list) do if PROPS[g.property_id] and not PROPS[g.property_id].bundled then n = n + 1 end end
+    return n
+end
+
 function G.freeSlot(ppid, propertyId)
     local used = {}
     for _, r in ipairs(MySQL.query.await('SELECT slot FROM owned_vehicles WHERE garage_id = ?', { ppid }) or {}) do used[r.slot] = true end
@@ -142,17 +149,17 @@ FR.callback('garage:properties', function(src)
     local list = {}
     for _, p in ipairs(Config.Properties) do
         local t = Config.Tiers[p.tier]
-        list[#list + 1] = { id = p.id, label = p.label, area = p.area, tierLabel = t.label, slots = t.slots, price = G.price(p), owned = owned[p.id] }
+        if not p.bundled then list[#list + 1] = { id = p.id, label = p.label, area = p.area, tierLabel = t.label, slots = t.slots, price = G.price(p), owned = owned[p.id] } end
     end
-    return { list = list, count = #mine, max = Config.MaxGarages }
+    return { list = list, count = G.boughtCount(mine), max = Config.MaxGarages }
 end, 2)
 
 FR.callback('garage:buyProperty', function(src, d)
     local p = type(d) == 'table' and PROPS[d.id]
     local pid = G.pid(src)
-    if not p or not pid then return false end
+    if not p or not pid or p.bundled then return false end
     local mine = G.garages(pid)
-    if #mine >= Config.MaxGarages then FR.notify(src, S.maxGarages, 'error') return false end
+    if G.boughtCount(mine) >= Config.MaxGarages then FR.notify(src, S.maxGarages, 'error') return false end
     for _, g in ipairs(mine) do if g.property_id == p.id then FR.notify(src, S.owned, 'error') return false end end
     if not exports.fr_core:removeMoney(src, G.price(p)) then FR.notify(src, S.noMoney, 'error') return false end
     MySQL.insert.await('INSERT INTO player_properties (player_id, property_id, is_default) VALUES (?, ?, ?)', { pid, p.id, #mine == 0 and 1 or 0 })
