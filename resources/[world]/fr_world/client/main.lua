@@ -40,6 +40,7 @@ local function openAtm()
         { label = S.withdraw, input = S.amount, call = 'bank:move', data = { dir = 'withdraw' }, close = true },
         { label = S.depositAll, call = 'bank:move', data = { dir = 'deposit', all = true }, close = true },
         { label = S.withdrawAll, call = 'bank:move', data = { dir = 'withdraw', all = true }, close = true },
+        { icon = '💻', label = S.atmHack, desc = S.atmHackDesc, ['local'] = 'world:atmHack', close = true },
     } })
     PlaySoundFrontend(-1, 'ATM_WINDOW', 'HUD_FRONTEND_DEFAULT_SOUNDSET', true)
 end
@@ -59,10 +60,7 @@ CreateThread(function()
 end)
 
 -- Inventory: the server takes the item, then the effect is applied here.
-AddEventHandler('fr_ui:nui:world:use', function(d, cb)
-    local it = FR.await('world:use', d)
-    if not it then return cb(false) end
-    cb(true)
+function ApplyItem(it)   -- global: also used by the quick-use keys in client/extras.lua
     local ped = PlayerPedId()
     if it.kind == 'snack' then
         if not IsPedInAnyVehicle(ped, false) then
@@ -77,6 +75,13 @@ AddEventHandler('fr_ui:nui:world:use', function(d, cb)
         SetPedArmour(ped, math.max(GetPedArmour(ped), it.armor))
     end
     FR.notify(S.ate:format(it.label), 'success')
+end
+
+AddEventHandler('fr_ui:nui:world:use', function(d, cb)
+    local it = FR.await('world:use', d)
+    if not it then return cb(false) end
+    cb(true)
+    ApplyItem(it)
 end)
 
 -- Mugger: a hostile NPC (only on the target's screen) runs to you; if it reaches you it takes your cash.

@@ -7,6 +7,8 @@ local function level(src) return (exports.fr_core:getProfile(src) or {}).level o
 local Active = {}   -- src -> { steps, at, min, pay }
 
 local function reward(src, cash, xp)
+    cash = math.floor(cash * W.mult())   -- weekly bonus (server/extras.lua)
+    exports.fr_core:setExtra(src, 'missionsDone', (exports.fr_core:getExtra(src, 'missionsDone') or 0) + 1)
     exports.fr_core:addMoney(src, cash)
     exports.fr_core:addXP(src, xp or 0)
     exports.fr_core:dailyProgress(src, 'mission', 1)
@@ -64,6 +66,21 @@ local function office(src)
     for _, h in ipairs(ok and list or {}) do if h.office then return h end end
 end
 local function orgOf(src) return MemberOf[src] end
+
+-- Associate wage: the server pays members (not the CEO) every wageEvery seconds.
+CreateThread(function()
+    while true do
+        Wait(Config.Org.wageEvery * 1000)
+        for boss, o in pairs(Orgs) do
+            for id in pairs(o.members) do
+                if id ~= boss and GetPlayerName(id) then
+                    exports.fr_core:addMoney(id, Config.Org.wage)
+                    FR.notify(id, S.orgWage:format(money(Config.Org.wage):sub(2)), 'success')
+                end
+            end
+        end
+    end
+end)
 local function setOrg(src, boss)
     MemberOf[src] = boss
     if not GetPlayerName(src) then return end

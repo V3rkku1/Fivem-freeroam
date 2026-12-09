@@ -36,8 +36,9 @@ CreateThread(function()
                         name(b, pl)   -- a sprite change resets the name
                     end
                     local st = Player(GetPlayerServerId(pl)).state
-                    SetBlipAlpha(b, st.passive and 110 or 255)
-                    SetBlipColour(b, st.bounty and 1 or 0)        -- bounty targets are red and flash
+                    local mine = LocalPlayer.state.org
+                    SetBlipAlpha(b, st.offRadar and 0 or st.passive and 110 or 255)   -- offRadar: phone ability (fr_world)
+                    SetBlipColour(b, st.bounty and 1 or mine and st.org and st.org.boss == mine.boss and 27 or 0)   -- bounty red, own org purple
                     SetBlipFlashes(b, st.bounty ~= nil)
                 end
             end

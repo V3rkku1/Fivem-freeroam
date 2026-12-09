@@ -24,30 +24,32 @@ What is in, and what would make the server feel closer to GTA Online, roughly in
 
 ## 100 feature ideas
 
-Not built yet. Picked to make the server feel more like GTA Online; roughly grouped, not ranked.
+✅ done · 🟡 partly done · no mark = not started
+
+Picked to make the server feel more like GTA Online; roughly grouped, not ranked. Settings: `Config.Bonus`, `Config.Trucks`, `Config.Packages`, `Config.TimeTrial`, `Config.Pegasus`, `Config.Abilities`, `Config.Awards` in fr_world/config.lua; Discord log: `set fr_webhook "..."` in server.cfg.
 
 
 ### Freeroam activities
 
-1. Armored truck robberies (Gruppe Sechs vans driving around the map)
-2. ATM robberies with a hacking minigame
-3. Hidden packages and signal jammers collectibles with map tracker
+1. 🟡 Armored truck robberies (Gruppe Sechs vans driving around the map) (partial: parked vans, not driving)
+2. 🟡 ATM robberies with a hacking minigame (partial: timed hack, no minigame)
+3. 🟡 Hidden packages and signal jammers collectibles with map tracker (partial: packages only, no tracker)
 4. Treasure hunt with clues and a cash/weapon reward
 5. Random events: car chase, prison bus, drunk driver, mugging in progress
-6. Time trials (one per week) and RC Bandito time trials
+6. 🟡 Time trials (one per week) and RC Bandito time trials (partial: one trial, no RC)
 7. Stunt jumps with a counter and reward
 8. Wildlife photography and hunting
 9. Business battles: crates fall in a zone, orgs fight for them
-10. Weekly bonus activity with 2x money and RP
+10. ✅ Weekly bonus activity with 2x money and RP
 
 ### Freeroam jobs and missions
 
-11. More contact missions per contact (Simeon, Ron, Trevor-style rural jobs)
+11. ✅ More contact missions per contact (Simeon, Ron, Trevor-style rural jobs) (Ron + Odd jobs contact)
 12. Co-op contact missions for a party, with shared payout
 13. Mission ratings (bronze/silver/gold) and replays from the phone
-14. Survival mode: waves of enemies at a fixed arena
-15. Taxi, delivery and tow-truck side jobs
-16. Bounty hunting NPC targets from the police station
+14. ✅ Survival mode: waves of enemies at a fixed arena (Odd jobs › Survival)
+15. ✅ Taxi, delivery and tow-truck side jobs (Odd jobs)
+16. ✅ Bounty hunting NPC targets from the police station (Odd jobs › Bounty hunt)
 17. Security contracts and payphone hits
 18. Gang territory: hold turf for passive income
 19. Daily rotating "challenge of the day" with leaderboard
@@ -79,24 +81,24 @@ Not built yet. Picked to make the server feel more like GTA Online; roughly grou
 
 ### Organizations
 
-39. Bodyguards and org colour on player blips
+39. 🟡 Bodyguards and org colour on player blips (partial: org colour only)
 40. MC club: president, road captain, prospects; formation bonus
 41. CEO abilities: ghost org, bribe authorities, drop bull shark
 42. Org chat and org-only voice channel
 43. Org-vs-org PvP job (Executive Search, Sightseer contest)
-44. Associate wage paid every 15 minutes
+44. ✅ Associate wage paid every 15 minutes
 
 ### Vehicles
 
 45. Fuel system with gas stations
 46. Persisted vehicle damage and dirt
-47. Vehicle keys and locking (lock/unlock from phone)
+47. ✅ Vehicle keys and locking (lock/unlock from phone)
 48. Weaponized vehicles with ammo purchase (Avenger, Oppressor style)
 49. Aircraft and boat dealer with hangar/marina storage
 50. Benny's custom upgrades and livery picker
 51. Neon and headlight colour mods, horn previews
 52. Car meets / test track with photo mode
-53. Pegasus concierge: rent helicopters and boats
+53. ✅ Pegasus concierge: rent helicopters and boats
 54. Vehicle insurance tiers and Mors Mutual premiums
 55. Race-tuned handling per class for fair racing
 56. Custom plates shop with plate types
@@ -107,20 +109,20 @@ Not built yet. Picked to make the server feel more like GTA Online; roughly grou
 58. Outfits: save and swap from the wardrobe
 59. Masks, helmets and accessories store
 60. Stats skills (stamina, shooting, driving) that level up by doing
-61. Health snacks hotkey wheel like GTA weapon wheel
-62. Emote wheel and walk styles
+61. 🟡 Health snacks hotkey wheel like GTA weapon wheel (partial: J/K keys, no wheel)
+62. 🟡 Emote wheel and walk styles (partial: walk styles only)
 63. Crew system with tags, colours and crew emblems
 64. Friends list and invites
-65. Achievements and awards with RP bonuses
-66. Titles and badges shown on the player tag
+65. ✅ Achievements and awards with RP bonuses
+66. ✅ Titles and badges shown on the player tag (rank titles)
 
 ### Combat and PvP
 
 67. Weapon tints and attachments at Ammu-Nation
-68. Snacks and armor hotkeys usable in combat
+68. ✅ Snacks and armor hotkeys usable in combat (J/K)
 69. Kill/death feed in freeroam with revenge bonus
-70. Passive-mode abuse cooldowns and off-radar ability
-71. Bull shark testosterone and off-radar from phone (paid)
+70. 🟡 Passive-mode abuse cooldowns and off-radar ability (partial: off-radar only)
+71. ✅ Bull shark testosterone and off-radar from phone (paid)
 72. One-on-one deathmatch invite from player list
 73. Kill streak rewards in deathmatch
 74. Spectator mode for running jobs
@@ -138,8 +140,8 @@ Not built yet. Picked to make the server feel more like GTA Online; roughly grou
 
 ### Social and server
 
-83. Discord rich presence and webhook logs
-84. Player reports from the hub with screenshot to admins
+83. 🟡 Discord rich presence and webhook logs (partial: webhook only)
+84. 🟡 Player reports from the hub with screenshot to admins (partial: no screenshot)
 85. In-game admin panel: spectate, freeze, warn, jail
 86. Anti-cheat checks (money spikes, teleports, god mode)
 87. Server events calendar with admin-run events
@@ -155,7 +157,7 @@ Not built yet. Picked to make the server feel more like GTA Online; roughly grou
 94. Controller-friendly menus everywhere
 95. Language packs (translations from config)
 96. Tutorial tips on first use of each feature
-97. Auto-save and reconnect to last location
+97. 🟡 Auto-save and reconnect to last location (partial: last location only)
 98. Performance: stream-in markers only near the player
 99. Undo for accidental purchases within 30 seconds
-100. Notifications history in the phone
+100. ✅ Notifications history in the phone

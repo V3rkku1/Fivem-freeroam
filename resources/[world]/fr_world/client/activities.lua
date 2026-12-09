@@ -47,12 +47,14 @@ local function openPhone()
     PlaySoundFrontend(-1, 'Pull_Out', 'Phone_SoundSet_Default', true)
     local wanted = GetPlayerWantedLevel(PlayerId()) > 0
     local quitRow = MissionRunning() and { icon = '✖', label = S.mQuit, desc = S.mQuitDesc, ['local'] = 'mission:quit', close = true }
-    TriggerEvent('fr_ui:open', 'menu', { title = S.phone, phone = true, items = {
+    local items = {
         quitRow or { icon = '🎮', label = S.jobs, ['local'] = 'freeroam:hubTab', data = { tab = 'gamemodes' }, close = true },
         { icon = '👥', label = S.contacts, items = {
             { label = S.mechanic, ['local'] = 'garage:pvMenu' },
             { label = S.gerald, call = 'mission:list', data = { contact = 'gerald' } },
             { label = S.martin, call = 'mission:list', data = { contact = 'martin' } },
+            { label = S.ron, call = 'mission:list', data = { contact = 'ron' } },
+            { label = S.oddJobs, call = 'mission:list', data = { contact = 'jobs' } },
             { label = S.lester, items = {
                 { label = S.lesterDesc:format(Config.Cops.lesterFee), call = 'world:lester', data = { wanted = wanted }, close = true },
                 { label = S.jobs, call = 'mission:list', data = { contact = 'lester' } } } },
@@ -65,7 +67,9 @@ local function openPhone()
         { icon = '🎯', label = S.services, call = 'world:services' },
         { icon = '📅', label = S.daily, call = 'daily:list' },
         { icon = '⚙', label = S.settings, ['local'] = 'freeroam:hubTab', data = { tab = 'settings' }, close = true },
-    } })
+    }
+    for _, app in ipairs(PhoneExtras()) do table.insert(items, #items, app) end   -- before Settings
+    TriggerEvent('fr_ui:open', 'menu', { title = S.phone, phone = true, items = items })
 end
 AddEventHandler('fr_ui:closed', function(layer)
     if layer ~= 'menu' or not phoneOpen then return end

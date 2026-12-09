@@ -174,7 +174,7 @@ Config.Strings = {
     menuSpawnDesc = 'Teleport to a spawn point (cooldown).',
     menuEmotesDesc = 'Use Left/Right to pick an emote.',
     menuOrg = 'SecuroServ', menuOrgDesc = 'CEO organization: associates, VIP work, special cargo.', menuAppearance = 'Edit appearance', menuHouse = 'Apartment', menuWardrobe = 'Wardrobe', menuLeaveHouse = 'Leave apartment',
-    myApartment = 'My apartment',
+    myApartment = 'My apartment', lastLocation = 'Last location', lastLocationDesc = 'Where you left off', menuWalk = 'Walk style',
     menuSpawner = 'Vehicle spawner', menuSpawnerDesc = 'Spawn any vehicle by class or model name.',
     menuSpawnName = 'Spawn by model name', menuSpawnNameDesc = 'Type a model name (e.g. adder) and press Enter.',
     menuQuick = 'Quick spawn', menuVehOptions = 'Vehicle options', menuVehOptionsDesc = 'Repair, clean, flip or delete your current vehicle.',

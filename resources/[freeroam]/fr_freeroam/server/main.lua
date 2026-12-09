@@ -56,6 +56,10 @@ FR.callback('freeroam:spawn', function(src, data)
     local index, house = data, nil
     if type(data) == 'table' then index, house = data.index, data.house end
     local s = Config.Spawns[FR.int(index, 1, #Config.Spawns) or 0]
+    if type(data) == 'table' and data.last then
+        local l = exports.fr_core:getExtra(src, 'lastPos')
+        s = l and { coords = vector3(l.x, l.y, l.z) } or nil
+    end
     if house and GetResourceState('fr_housing') == 'started' then
         local c = exports.fr_housing:entrance(src, house)
         s = c and { coords = c } or nil
@@ -71,6 +75,14 @@ FR.callback('freeroam:spawn', function(src, data)
     Dead[src], TeleportAt[src] = nil, os.time()
     return s.coords
 end, 2)
+
+-- Last location: saved on leave (freeroam only, alive), offered once in the spawn picker.
+AddEventHandler('fr:bus:playerDropped', function(src)
+    if not inFreeroam(src) or Player(src).state.house or Dead[src] then return end
+    local c = FR.coords(src)
+    if c.z > -50.0 then exports.fr_core:setExtra(src, 'lastPos', { x = c.x, y = c.y, z = c.z }) end
+end)
+FR.callback('freeroam:lastPos', function(src) return exports.fr_core:getExtra(src, 'lastPos') end, 1)
 
 -- GTA Online style respawn: the client picks a street node near where it died; only distance is checked here.
 FR.callback('freeroam:respawnNear', function(src, c)

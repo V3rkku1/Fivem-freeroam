@@ -47,6 +47,8 @@ local function pickSpawn(required)
             table.insert(points, 1, { name = h.label, desc = S.myApartment, house = h.id, x = h.x, y = h.y, z = h.z, home = true })
         end
     end
+    local last = FR.await('freeroam:lastPos')
+    if last then table.insert(points, 1, { name = S.lastLocation, desc = S.lastLocationDesc, last = true, x = last.x, y = last.y, z = last.z }) end
     spawnPoints = points
     aerial(points[1])
     TriggerEvent('fr_ui:open', 'spawn', { points = points, required = required })
@@ -128,7 +130,7 @@ AddEventHandler('fr_ui:closed', function(layer) if layer == 'spawn' then stopSpa
 AddEventHandler('fr_ui:nui:freeroam:spawn', function(data, cb)
     local p = spawnPoints[FR.int(data.i, 0, #spawnPoints - 1) and data.i + 1 or 0]
     if not p then return cb(false) end
-    local c = FR.await('freeroam:spawn', { index = p.index, house = p.house })
+    local c = FR.await('freeroam:spawn', { index = p.index, house = p.house, last = p.last })
     if not c then return cb(false) end
     DoScreenFadeOut(250)
     FR.waitFor(IsScreenFadedOut, 1000)
@@ -157,6 +159,7 @@ local function buildMenu()
         for _, it in ipairs(MenuFeatures(perms)) do add(it.cat or 'player', it) end
         add('player', { label = S.menuPassive, desc = S.menuPassiveDesc, check = LocalPlayer.state.passive == true, call = 'freeroam:passive' })
         if world then add('player', { label = S.menuInventory, desc = S.menuInventoryDesc, call = 'world:inventory' }) end
+        if world then add('player', { label = S.menuWalk, ['local'] = 'world:walkMenu' }) end
         add('travel', { label = S.menuSpawn, desc = S.menuSpawnDesc, ['local'] = 'freeroam:openSpawn', close = true })
         add('jobs', { label = S.menuEvent, desc = S.menuEventDesc, call = 'freeroam:event:join', close = true })
         if world then

@@ -168,6 +168,105 @@ Config.Heist = { label = 'The Fleeca Job', setupCash = 5000, cash = 150000, xp =
         { t = 'lose', label = 'Lose the cops' } } },
 }
 
+-- More contacts: Ron (rural jobs), odd jobs (taxi, delivery, tow, bounty hunting, survival).
+Config.Contacts.ron = { label = 'Ron', missions = {
+    { id = 'r_crop', label = 'Crop Duster Cleanup', desc = 'Clear a rival camp out in Grapeseed.', rank = 5, cash = 22000, xp = 1600, steps = {
+        { t = 'kill', c = vector3(2010.0, 4790.0, 41.6), n = 6, label = 'Clear the camp' },
+        { t = 'collect', c = vector3(2015.0, 4785.0, 41.6), label = 'Take their stash' },
+        { t = 'go', c = vector3(1985.0, 3820.0, 32.4), label = 'Bring it to Ron in Sandy Shores' } } },
+    { id = 'r_haul', label = 'Long Haul', desc = 'Drive a loaded Sandking from Paleto to Sandy.', rank = 3, cash = 18000, xp = 1300, steps = {
+        { t = 'car', c = vector4(-150.0, 6350.0, 31.5, 45.0), model = 'sandking', label = 'Take the Sandking' },
+        { t = 'go', c = vector3(1985.0, 3820.0, 32.4), veh = true, label = 'Deliver it to Ron' } } },
+} }
+Config.Contacts.jobs = { label = 'Odd jobs', missions = {
+    { id = 'j_taxi', label = 'Taxi fare', desc = 'Pick up the cab and drive a fare to Vinewood.', rank = 1, cash = 6000, xp = 500, steps = {
+        { t = 'car', c = vector4(900.0, -170.0, 74.1, 240.0), model = 'taxi', label = 'Get in the cab' },
+        { t = 'go', c = vector3(220.0, -800.0, 30.7), veh = true, label = 'Pick up the fare at Legion Square' },
+        { t = 'go', c = vector3(300.0, 200.0, 104.4), veh = true, label = 'Drop them off in Vinewood' } } },
+    { id = 'j_post', label = 'PostOP delivery', desc = 'Deliver parcels across the city.', rank = 1, cash = 7000, xp = 600, steps = {
+        { t = 'car', c = vector4(-410.0, -2800.0, 6.0, 315.0), model = 'boxville2', label = 'Get in the PostOP van' },
+        { t = 'go', c = vector3(-1180.0, -1500.0, 4.4), veh = true, label = 'Drop at Vespucci' },
+        { t = 'go', c = vector3(1100.0, -640.0, 56.8), veh = true, label = 'Drop at Mirror Park' } } },
+    { id = 'j_tow', label = 'Tow job', desc = 'Tow truck to a broken-down car, then the impound.', rank = 2, cash = 7000, xp = 600, steps = {
+        { t = 'car', c = vector4(400.0, -1630.0, 29.3, 230.0), model = 'towtruck', label = 'Get in the tow truck' },
+        { t = 'go', c = vector3(-50.0, -1100.0, 26.4), veh = true, label = 'Drive to the broken-down car' },
+        { t = 'hold', c = vector3(-50.0, -1100.0, 26.4), secs = 10, label = 'Hook it up' },
+        { t = 'go', c = vector3(400.0, -1630.0, 29.3), veh = true, label = 'Back to the impound' } } },
+    { id = 'j_bounty', label = 'Bounty hunt', desc = 'Maude has a skip hiding at the Zancudo river.', rank = 6, cash = 20000, xp = 1500, steps = {
+        { t = 'kill', c = vector3(-1500.0, 2100.0, 57.0), n = 4, label = 'Take down the skip and his crew' },
+        { t = 'go', c = vector3(2725.0, 4142.0, 44.0), label = 'Report to Maude' } } },
+    { id = 'j_survival', label = 'Survival: Construction Site', desc = 'Survive three waves.', rank = 10, cash = 40000, xp = 3000, steps = {
+        { t = 'kill', c = vector3(-150.0, -1000.0, 27.3), n = 5, label = 'Wave 1' },
+        { t = 'kill', c = vector3(-150.0, -1000.0, 27.3), n = 7, label = 'Wave 2' },
+        { t = 'kill', c = vector3(-150.0, -1000.0, 27.3), n = 10, label = 'Wave 3' } } },
+} }
+
+-- Extras (FEATURES.md "100 feature ideas", batch A) -------------------------------------------------
+-- Weekly bonus: missions, activities and jobs from fr_world pay mult x. Set mult = 1 to turn off.
+Config.Bonus = { mult = 2, label = 'Weekly bonus: 2x on contact missions and freeroam activities' }
+
+-- Armored trucks: one parked Gruppe Sechs van at a time. Hold the back doors open (stay close) to crack it.
+Config.Trucks = { first = 900, every = 1800, timeout = 900, hold = 25, stars = 3, cash = { 15000, 30000 }, xp = 1000,
+    points = { vector4(-1093.0, -820.0, 19.0, 37.0), vector4(232.0, -793.0, 30.6, 160.0), vector4(1173.0, -321.0, 69.2, 100.0),
+               vector4(-342.0, -137.0, 39.0, 70.0), vector4(1958.0, 3742.0, 32.3, 300.0), vector4(-142.0, 6354.0, 31.5, 315.0) } }
+
+-- ATM hacking: stand at an ATM, hack for secs (wanted stars on start). Per-player cooldown.
+Config.AtmHack = { secs = 20, stars = 2, cash = { 2000, 6000 }, cooldown = 600 }
+
+-- Hidden packages: walk into one to collect it (once per character). All found = bonus.
+Config.Packages = { cash = 5000, xp = 250, bonus = 100000,
+    points = { vector3(-1606.0, -1074.0, 13.0), vector3(-1185.0, -1522.0, 4.4), vector3(170.0, -1000.0, 29.3), vector3(-46.0, -1750.0, 29.4),
+               vector3(1083.0, -695.0, 57.6), vector3(709.0, 1198.0, 348.5), vector3(-427.0, 1115.0, 327.0), vector3(1693.0, 3755.0, 34.7),
+               vector3(1968.0, 4645.0, 40.6), vector3(-120.0, 6460.0, 31.4), vector3(-2165.0, 5197.0, 16.9), vector3(-3083.0, 222.0, 14.0),
+               vector3(2550.0, -380.0, 93.0), vector3(1145.0, -3250.0, 5.9), vector3(-1037.0, -2737.0, 20.2), vector3(500.0, 5600.0, 797.0) } }
+
+-- Time trial (one at a time, swap weekly): drive from start to finish under par seconds.
+Config.TimeTrial = { label = 'Vinewood to Del Perro', par = 95, cash = 25000, xp = 2000,
+    start = vector3(712.0, 655.0, 128.9), finish = vector3(-1601.0, -1052.0, 13.0) }
+
+-- Pegasus concierge: rent an aircraft or boat for a fee. Spawns in front of you (air = further away); call boats from the shore.
+Config.Pegasus = {
+    { model = 'buzzard2', label = 'Buzzard (unarmed)', price = 5000 },
+    { model = 'frogger', label = 'Frogger', price = 4000 },
+    { model = 'luxor', label = 'Luxor jet', price = 15000, air = true },
+    { model = 'jetmax', label = 'Jetmax boat', price = 2500 },
+    { model = 'seashark', label = 'Seashark', price = 800 },
+}
+
+-- Phone abilities (CEO-style, anyone can buy): off the radar for others, bull shark (more damage, less taken).
+Config.Abilities = { offRadar = { price = 3000, secs = 60 }, bullShark = { price = 2500, secs = 180, damage = 1.5, defense = 0.7 } }
+
+-- Associate wage paid to org members every interval seconds.
+Config.Org.wage = 5000
+Config.Org.wageEvery = 900
+
+-- Walk styles (Player menu).
+Config.WalkStyles = {
+    { label = 'Default', clip = '' }, { label = 'Gangster', clip = 'move_m@gangster@generic' }, { label = 'Tough', clip = 'move_m@tough_guy@' },
+    { label = 'Confident', clip = 'move_m@confident' }, { label = 'Posh', clip = 'move_m@posh@' }, { label = 'Hurry', clip = 'move_m@hurry@a' },
+    { label = 'Femme', clip = 'move_f@femme@' }, { label = 'Sassy', clip = 'move_f@sassy' }, { label = 'Drunk', clip = 'move_m@drunk@verydrunk' },
+}
+
+-- Achievements: stat (fr_core stats) or extra counter reaching n pays an award once.
+Config.Awards = {
+    { id = 'kills50', label = 'Hitman', desc = 'Kill 50 players', stat = 'kills', n = 50, cash = 25000, xp = 2500 },
+    { id = 'kills500', label = 'Serial Killer', desc = 'Kill 500 players', stat = 'kills', n = 500, cash = 150000, xp = 10000 },
+    { id = 'wins10', label = 'Winner', desc = 'Win 10 jobs', stat = 'wins', n = 10, cash = 30000, xp = 3000 },
+    { id = 'wins100', label = 'Champion', desc = 'Win 100 jobs', stat = 'wins', n = 100, cash = 250000, xp = 15000 },
+    { id = 'matches50', label = 'Regular', desc = 'Play 50 jobs', stat = 'matches', n = 50, cash = 40000, xp = 4000 },
+    { id = 'play10h', label = 'Local', desc = 'Play for 10 hours', stat = 'playtime', n = 36000, cash = 50000, xp = 5000 },
+    { id = 'packages', label = 'Collector', desc = 'Find all hidden packages', extra = 'packagesFound', n = 16, cash = 0, xp = 5000 },
+    { id = 'missions25', label = 'Contractor', desc = 'Finish 25 missions', extra = 'missionsDone', n = 25, cash = 50000, xp = 5000 },
+}
+
+-- Titles shown on the player tag by rank (highest reached).
+Config.Titles = { { rank = 1, label = 'Newcomer' }, { rank = 10, label = 'Hustler' }, { rank = 25, label = 'Street Boss' },
+    { rank = 50, label = 'Kingpin' }, { rank = 100, label = 'Legend' } }
+
+-- Discord webhook for logs and player reports: set the convar in server.cfg, e.g.
+--   set fr_webhook "https://discord.com/api/webhooks/..."
+Config.WebhookConvar = 'fr_webhook'
+
 Config.Strings = {
     open = 'Press ~INPUT_CONTEXT~ to shop at %s', atm = 'Press ~INPUT_CONTEXT~ to use the ATM',
     atmTitle = 'Maze Bank ATM', balance = 'Balance', cash = 'Cash', bank = 'Bank',
@@ -210,4 +309,19 @@ Config.Strings = {
     cargoPickup = 'Collect the crate', cargoBack = 'Bring the crate to your office', cargoVan = 'Get in the van', cargoDrop = 'Deliver to the buyer',
     vipCooldown = 'VIP work available again in %ss.', heistNext = 'Next: %s', heistDone = 'Setup done (%s/%s).', heistFinale = 'Finale',
     heistPaid = 'Heist complete! $%s',
+    bonus = 'BONUS x%s', ron = 'Ron', oddJobs = 'Odd jobs',
+    truck = 'Armored truck', truckSpotted = 'A Gruppe Sechs armored truck is parked nearby. Crack it open!', truckPrompt = 'Press ~INPUT_CONTEXT~ to crack the armored truck',
+    truckCrack = 'Cracking the truck', truckStay = 'Stay at the back doors', truckGot = 'Armored truck: $%s', truckFailed = 'You left the truck.', truckTaken = '%s robbed the armored truck.',
+    atmHack = 'Hack the ATM', atmHackDesc = 'Wanted level on start. Stay at the ATM.', atmHacking = 'Hacking ATM', atmGot = 'ATM hack: $%s', atmFailed = 'Hack failed: you left the ATM.',
+    package = 'Hidden package', packageGot = 'Hidden package %s/%s: $%s', packageAll = 'All hidden packages found! Bonus $%s',
+    trial = 'Time trial', trialPrompt = 'Press ~INPUT_CONTEXT~ to start the time trial (in a vehicle)', trialPar = 'Par %ss', trialGo = 'Reach the finish',
+    trialDone = 'Time trial: %ss (par %ss) $%s', trialSlow = 'Time trial: %ss, par is %ss. Try again.',
+    pegasus = 'Pegasus', pegasusDesc = 'Rent an aircraft or boat.', pegasusSent = '%s delivered.',
+    abilities = 'Abilities', offRadar = 'Off the radar', offRadarDesc = 'Hidden from other players\' maps for %ss ($%s).',
+    bullShark = 'Bull shark', bullSharkDesc = 'More damage dealt, less taken for %ss ($%s).', abilityOn = '%s active for %ss.', abilityOff = '%s wore off.',
+    lockVeh = 'Lock / unlock last vehicle', locked = 'Vehicle locked', unlocked = 'Vehicle unlocked', noVeh = 'No vehicle nearby.',
+    walkStyle = 'Walk style', notifications = 'Notifications', noNotifications = 'No notifications yet.',
+    awards = 'Awards', awardGot = 'Award unlocked: %s', awardDone = 'Done', report = 'Report a player', reportReason = 'Reason', reportSent = 'Report sent to admins.',
+    reportAdmin = '[REPORT] %s reported %s: %s', orgWage = 'Associate wage: $%s', snackNone = 'No snacks or armor left.',
+    lastLocation = 'Last location', lastLocationDesc = 'Where you logged off',
 }
