@@ -124,7 +124,9 @@ The manifest globs `modes/*/`, so no other file changes are needed.
 
 ## Updating with git (no re-download)
 
-Keep the repo as a git clone and link its `resources` folder into the server, then `git pull` to update.
+Easiest: copy `update.bat` into your `server-data` folder (next to `resources`) and double-click it. The first run clones the repo into `fr-src`, moves the old `resources\[fr]` to `fr-backup-NNNN` (keeping saved garage layouts) and links the clone in. Later runs pull updates. `update.bat /auto` runs without pauses, for Task Scheduler. Restart the server afterwards.
+
+Manual setup: keep the repo as a git clone and link its `resources` folder into the server, then `git pull` to update.
 
 Windows (run once in `server-data`, Command Prompt):
 ```
