@@ -29,6 +29,7 @@ local function marker(c, r, g, b)
 end
 
 local function run()
+    FR.waitFor(function() return LocalPlayer.state.garage ~= nil end, 3000)   -- state bag may land after the event
     local g = LocalPlayer.state.garage
     if active or not g or not g.need then return end
     active = true
