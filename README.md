@@ -35,7 +35,7 @@ Do **not** run `spawnmanager` or `basic-gamemode`: `fr_core` owns spawning.
 | `[housing]` | `fr_housing` | Apartments and executive offices (Dynasty 8 in the hub), private interiors, bundled garages, office safe income. |
 | `[world]` | `fr_world` | Stores, ATMs, inventory, holdups, wanted/cops, phone, crate drops, gang attacks, Simeon, bounties, mugger, contact missions, CEO/VIP work, special cargo, heist lite. |
 | `[ui]` | `fr_loading` | Loading screen. |
-| `[gamemodes]` | `fr_gamemodes` | Manager, matchmaking, parties, and modes: TDM, FFA, Racing, CTF, KOTH, LTS, Derby, Cops & Robbers, Vigilante, Hunted. |
+| `[gamemodes]` | `fr_gamemodes` | Manager, matchmaking, parties, and modes: TDM, FFA, Racing, CTF, KOTH, LTS, Derby, Cops & Robbers, Vigilante, Hunted, Drift. |
 
 Everything a player sees or earns is set in each resource's `config.lua`: strings, prices, spawns, rewards, keys.
 
