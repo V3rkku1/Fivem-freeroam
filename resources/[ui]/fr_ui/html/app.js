@@ -192,13 +192,23 @@ const Tabs = {
         const d = await call('gm:list');
         if (!d) return null;
         S.gm = d;
-        return `<h1>${t('tab_gamemodes')}</h1>${partyHtml(d.party)}
-            <div class="cards stagger">${d.modes.map((m, i) => `
+        const f = S.gmf || 'all';
+        const list = d.modes.filter(m => f === 'all' || (f === 'live' && m.playing + m.queued > 0) || (f === 'bots' && m.bots) || (f === 'big' && m.maxPlayers >= 16));
+        const live = d.modes.reduce((n, m) => n + m.playing, 0);
+        return `<div class="row spread"><h1>${t('tab_gamemodes')}</h1><span class="tag ${live ? 'stored' : ''}">● ${t('playersInJobs', live)}</span></div>${partyHtml(d.party)}
+            <div class="chips" style="margin-bottom:1.25rem">${['all', 'live', 'bots', 'big'].map(k =>
+                `<button class="chip ${f === k ? 'on' : ''}" data-act="gmFilter" data-f="${k}">${t('gmf_' + k)}</button>`).join('')}</div>
+            <div class="cards stagger">${list.map((m, i) => `
                 <div class="card" style="--i:${i}" data-act="mode" data-id="${esc(m.id)}">
-                    <div class="cover" style="--hue:${+m.hue || 220};${m.cover ? `background-image:url('${esc(m.cover)}')` : ''}"><span class="icon">${esc(m.icon)}</span></div>
+                    <div class="cover" style="--hue:${+m.hue || 220};${m.cover ? `background-image:url('${esc(m.cover)}')` : ''}"><span class="icon">${esc(m.icon)}</span>
+                        ${m.playing + m.queued > 0 ? `<span class="live">● ${t('live')}</span>` : ''}</div>
                     <div class="body"><h3>${esc(m.name)}</h3><p>${esc(m.description)}</p>
-                    <div class="meta"><span class="dot"></span>${m.playing} ${t('playing')} · ${m.queued} ${t('inQueue')}</div></div>
-                </div>`).join('')}</div>`;
+                    <div class="facts"><span class="tag">👥 ${m.minPlayers}–${m.maxPlayers}</span>${m.duration ? `<span class="tag">⏱ ${t('minutes', Math.round(m.duration / 60))}</span>` : ''}
+                        ${m.bots ? `<span class="tag">🤖 ${t('bots')}</span>` : ''}${m.rewards?.win ? `<span class="tag good">🏆 ${money(m.rewards.win.money)}</span>` : ''}</div>
+                    <div class="meta"><span class="dot"></span>${m.playing} ${t('playing')} · ${m.queued} ${t('inQueue')}</div>
+                    <div class="row"><button class="btn primary" data-act="queue" data-id="${esc(m.id)}">${t('joinQueue')}</button>
+                        <button class="btn" data-act="practice" data-id="${esc(m.id)}">${m.bots ? t('practiceBots') : t('practiceSolo')}</button></div></div>
+                </div>`).join('') || `<p class="muted">${t('gmNone')}</p>`}</div>`;
     },
 
     async garage() {
@@ -256,17 +266,19 @@ const Tabs = {
     async profile() {
         const p = await call('core:profile');
         if (!p) return null;
-        const s = p.stats, kd = (s.kills / Math.max(1, s.deaths)).toFixed(2);
-        const range = Math.max(1, p.xpNext - p.xpCur);
-        const cells = [['level', p.level], ['money', money(p.money)], ['xp', p.xp.toLocaleString()], ['kills', s.kills],
-            ['deaths', s.deaths], ['kd', kd], ['wins', s.wins], ['matches', s.matches], ['arrests', s.arrests],
-            ['playtime', `${Math.floor(s.playtime / 3600)}h ${Math.floor(s.playtime % 3600 / 60)}m`],
-            ['vigilante_level', s.vigilante_level], ['vigilante_best_ms', s.vigilante_best_ms ? (s.vigilante_best_ms / 1000).toFixed(1) + 's' : '—']];
+        const s = p.stats, kd = (s.kills / Math.max(1, s.deaths)).toFixed(2), wr = Math.round(s.wins / Math.max(1, s.matches) * 100);
+        const range = Math.max(1, p.xpNext - p.xpCur), cur = p.xp - p.xpCur;
+        const cell = (icon, label, v) => `<div class="pstat"><i>${icon}</i><small>${label}</small><b>${esc(v)}</b></div>`;
+        const group = (title, cells) => `<h4>${title}</h4><div class="pgrid">${cells.join('')}</div>`;
         return `<div class="row spread"><h1>${esc(p.name)}</h1><button class="btn" data-act="editLook">${t('editAppearance')}</button></div>
-            <div class="panel" style="margin-bottom:1.5rem"><div class="row spread"><b class="row"><span class="rk-mini big">${p.level}</span>${t('rank')} ${p.level}</b><span class="muted">${(p.xp - p.xpCur).toLocaleString()} / ${range.toLocaleString()}</span></div>
-            <div class="bar" style="margin-top:.5rem"><i style="--v:${(p.xp - p.xpCur) / range}"></i></div></div>
-            <h4>${t('stats')}</h4><div class="grid3 stagger">${cells.map(([k, v], i) =>
-                panel(i, `<div class="muted small">${t(k === 'level' ? 'level' : k).replace('%s', '')}</div><h2>${esc(v)}</h2>`)).join('')}</div>`;
+            <div class="panel rankcard"><span class="rk-mini huge">${p.level}</span><div style="flex:1">
+                <div class="row spread"><b>${t('rank')} ${p.level}</b><span class="muted small">${t('toNext', (range - cur).toLocaleString(), p.level + 1)}</span></div>
+                <div class="bar" style="margin:.5rem 0"><i style="--v:${cur / range}"></i></div>
+                <span class="muted small">${p.xp.toLocaleString()} ${t('xp')} · ${t('playtime')} ${Math.floor(s.playtime / 3600)}h ${Math.floor(s.playtime % 3600 / 60)}m</span></div></div>
+            ${group(t('pg_money'), [cell('💵', t('cashShort'), money(p.cash)), cell('🏦', t('bankShort'), money(p.bank)), cell('💰', t('money'), money(p.money))])}
+            ${group(t('pg_combat'), [cell('🎯', t('kills'), s.kills), cell('💀', t('deaths'), s.deaths), cell('⚖', t('kd'), kd), cell('🚔', t('arrests'), s.arrests)])}
+            ${group(t('pg_jobs'), [cell('🏁', t('matches'), s.matches), cell('🏆', t('wins'), s.wins), cell('📈', t('winRate'), wr + '%'),
+                cell('🚨', t('vigilante_level'), s.vigilante_level), cell('⏱', t('vigilante_best_ms'), s.vigilante_best_ms ? (s.vigilante_best_ms / 1000).toFixed(1) + 's' : '—')])}`;
     },
 
     async leaderboards() {
@@ -445,6 +457,7 @@ const Acts = {
     partyAccept: el => after(call('party:accept', { party: Number(el.dataset.id) })),
     partyLeave: () => after(call('party:leave')),
     gsub: el => { S.gsub = el.dataset.sub; renderTab(); },
+    gmFilter: el => { S.gmf = el.dataset.f; renderTab(); },
     dealer: () => { closeLayer('hub'); local('garage:dealer'); },
     buyProperty: el => confirmBuy(el, () => call('garage:buyProperty', { id: el.dataset.id }), () => local('garage:gps', { id: el.dataset.id })),
     gpsGarage: el => { local('garage:gps', { id: el.dataset.id }); toast(t('gpsSet'), 'info'); },

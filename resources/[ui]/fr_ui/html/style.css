@@ -501,3 +501,19 @@ input[type=range]:disabled { opacity: .35; }
 /* Spawn picker */
 .spawn-actions { display: flex; gap: var(--s); padding: var(--s) calc(var(--s) * 2); }
 .spawn-actions .primary { flex: 1; }
+
+/* Gamemode cards */
+.card .live { position: absolute; top: .6rem; right: .6rem; font-size: .7rem; font-weight: 700; color: #3fbf6f; background: rgba(0, 0, 0, .55); padding: .2rem .5rem; border-radius: 1rem; }
+.card .cover { position: relative; }
+.card .facts { display: flex; flex-wrap: wrap; gap: .3rem; margin: .5rem 0; }
+.card .facts .tag { font-size: .7rem; }
+.card .body .row { margin-top: .6rem; }
+.card .body .row .btn { flex: 1; padding: .45rem .6rem; font-size: .8rem; }
+/* Profile */
+.rankcard { display: flex; gap: 1.25rem; align-items: center; margin-bottom: 1.5rem; }
+.rk-mini.huge { width: 4.5rem; height: 4.5rem; font-size: 1.8rem; }
+.pgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr)); gap: var(--s); margin-bottom: 1.5rem; }
+.pstat { background: var(--card); border: 1px solid var(--line); border-radius: var(--r); padding: .8rem 1rem; display: grid; grid-template-columns: auto 1fr; column-gap: .7rem; align-items: center; }
+.pstat i { font-style: normal; font-size: 1.4rem; grid-row: span 2; }
+.pstat small { color: var(--muted); font-size: .72rem; text-transform: uppercase; letter-spacing: .06em; }
+.pstat b { font-size: 1.2rem; }
