@@ -12,7 +12,6 @@ set steam_webApiKey "none"
 
 # OneSync Infinity (required: routing buckets, server-side entity creation)
 set onesync on
-sv_enforceGameBuild 3258
 
 # oxmysql
 set mysql_connection_string "mysql://fivem:CHANGE_ME@127.0.0.1/fivem?charset=utf8mb4"
