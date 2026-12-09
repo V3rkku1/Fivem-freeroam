@@ -217,16 +217,22 @@ const Tabs = {
         if (S.gsub === 'properties') {
             const d = await call('garage:properties');
             if (!d) return null;
-            return `<h1>${t('properties')}</h1>${tabs}<p class="muted" style="margin-bottom:1rem">${t('garagesDesc', d.count, d.max)}</p><div class="vgrid stagger">${d.list.map((p, i) => `
-                <div class="vcard ${p.owned ? 'mine' : ''}" style="--i:${i}"><h3><span>${esc(p.label)}</span>${p.owned ? `<span class="tag stored">${t('owned')}</span>` : ''}</h3>
-                    <div class="muted small">${esc(p.area)} · ${esc(p.tierLabel)} · ${t('slots', p.slots)}${p.bundled ? ' · ' + t('withProperty') : ''}</div>
-                    <div class="row spread" style="margin-top:.5rem">${p.bundled || p.owned ? '<span></span>' : `<b>${money(p.price)}</b>`}<div class="row">
-                        <button data-act="gpsGarage" data-id="${esc(p.id)}">${t('gps')}</button>${p.owned ? ''
-                        : `<button class="btn primary" data-act="buyProperty" data-id="${esc(p.id)}" data-price="${p.price}" ${d.count >= d.max ? 'disabled' : ''}>${t('buy')}</button>`}</div></div>
-                    ${p.owned ? `<div class="row">
-                        ${p.owned.isDefault ? `<span class="tag">${t('isDefault')}</span>` : `<button data-act="setDefault" data-id="${p.owned.ppid}">${t('setDefault')}</button>`}
-                        <select data-act="setAccess" data-id="${p.owned.ppid}">${opts(['owner', 'party', 'all'].map(a => [a, t('acc_' + a)]), p.owned.access)}</select></div>` : ''}
-                </div>`).join('')}</div>`;
+            const mine = d.list.filter(p => p.owned), sale = d.list.filter(p => !p.owned);
+            const card = (p, i) => `<div class="vcard gcard ${p.owned ? 'mine' : ''}" style="--i:${i}">
+                <h3>${esc(p.label)}</h3>
+                <div class="muted small">${esc(p.area)} · ${esc(p.tierLabel)} · ${t('slots', p.slots)}</div>
+                ${p.bundled ? `<div class="muted small">${t('withProperty')}</div>` : ''}
+                ${p.owned ? `<div class="row">
+                    ${p.owned.isDefault ? `<span class="tag stored">${t('isDefault')}</span>` : `<button data-act="setDefault" data-id="${p.owned.ppid}">${t('setDefault')}</button>`}
+                    <select data-act="setAccess" data-id="${p.owned.ppid}" title="${t('access')}">${opts(['owner', 'party', 'all'].map(a => [a, t('acc_' + a)]), p.owned.access)}</select>
+                    <button data-act="gpsGarage" data-id="${esc(p.id)}">${t('gps')}</button></div>`
+                : `<div class="row spread"><b class="money">${money(p.price)}</b><div class="row">
+                    <button data-act="gpsGarage" data-id="${esc(p.id)}">${t('gps')}</button>
+                    <button class="btn primary" data-act="buyProperty" data-id="${esc(p.id)}" data-price="${p.price}" ${d.count >= d.max ? 'disabled' : ''}>${t('buy')}</button></div></div>`}
+            </div>`;
+            return `<h1>${t('properties')}</h1>${tabs}<p class="muted" style="margin-bottom:1rem">${t('garagesDesc', d.count, d.max)}</p>
+                ${mine.length ? `<h4>${t('myGarages')}</h4><div class="vgrid stagger" style="margin-bottom:1.5rem">${mine.map(card).join('')}</div>` : ''}
+                <h4>${t('forSale')}</h4><div class="vgrid stagger">${sale.map(card).join('')}</div>`;
         }
         const d = await call('garage:list');
         if (!d) return null;
@@ -473,7 +479,15 @@ const Menu = {
             : x.input !== undefined ? `<input class="menu-input" placeholder="${esc(x.input)}" value="${esc(x.text ?? '')}">`
             : `<span class="right">${esc(x.right ?? (x.items ? '›' : ''))}</span>`;
         const phone = !!this.stack[0].phone;
-        $('#menu-panel').innerHTML = (phone ? `<div class="phone-bar"><b>${new Date().toTimeString().slice(0, 5)}</b><span>▂▄▆ 5G ▮</span></div>` : '') + `<div class="menu-head row spread"><h3>${esc(m.title)}</h3><span class="muted small">${m.items.length ? m.sel + 1 : 0}/${m.items.length}</span></div>
+        const bar = phone ? `<div class="phone-bar"><b>${new Date().toTimeString().slice(0, 5)}</b><span>▂▄▆ 5G ▮</span></div>` : '';
+        if (phone && this.stack.length === 1) {   // iFruit home screen: app grid, 3 per row
+            $('#menu-panel').innerHTML = bar + `<div class="phone-apps">${m.items.map((x, i) =>
+                `<div class="app ${i === m.sel ? 'sel' : ''}" data-i="${i}"><i>${esc(x.icon || '📱')}</i><span>${esc(x.label)}</span></div>`).join('')}</div>
+                <div class="menu-desc">${esc(it?.desc || '')}</div>`;
+            $('#menu-panel').classList.add('phone');
+            return;
+        }
+        $('#menu-panel').innerHTML = bar + `<div class="menu-head row spread"><h3>${esc(m.title)}</h3><span class="muted small">${m.items.length ? m.sel + 1 : 0}/${m.items.length}</span></div>
             <div class="menu-items">${m.items.map((x, i) => `<div class="item ${i === m.sel ? 'sel' : ''} ${x.call || x.local || x.items ? '' : 'off'}" data-i="${i}"><span>${esc(x.label)}</span>${right(x)}</div>`).join('')}</div>
             <div class="menu-desc">${esc(it?.desc || '')}</div>`;
         $('#menu-panel').classList.toggle('phone', phone);
@@ -481,8 +495,10 @@ const Menu = {
         sel?.scrollIntoView({ block: 'nearest' });
         sel?.querySelector('input')?.focus();
     },
-    move(d) { const m = this.m, n = m?.items.length; if (!n) return; m.sel = (m.sel + d + n) % n; sound('hover'); this.render(); },
+    grid() { return this.stack.length === 1 && this.stack[0].phone; },
+    move(d) { const m = this.m, n = m?.items.length; if (!n) return; m.sel = (m.sel + d * (this.grid() ? 3 : 1) + n) % n; sound('hover'); this.render(); },
     cycle(d) {
+        if (this.grid()) { const m = this.m; m.sel = (m.sel + d + m.items.length) % m.items.length; sound('hover'); this.render(); return true; }
         const it = this.m?.items[this.m.sel];
         if (!it?.list?.length) return false;
         it.idx = ((it.idx ?? 0) + d + it.list.length) % it.list.length;
@@ -520,7 +536,7 @@ Views.menu = {
     },
 };
 $('#menu-panel').addEventListener('click', e => {
-    const it = e.target.closest('.item');
+    const it = e.target.closest('.item, .app');
     if (!it) return;
     Menu.m.sel = +it.dataset.i;
     if (e.target.matches('input')) return Menu.render();

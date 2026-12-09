@@ -325,6 +325,13 @@ GM.endMatch = function(m, winner) m:finish(winner) end
 -- Loop: lobby countdowns and match ticks --------------------------------------------------------------
 local function lobbyTick(m, now)
     local def = m.def
+    -- Alone in a mode with bots: after fillAfter seconds turn the lobby into a bot match (practice, no rewards).
+    if not m.practice and def.bots and m.count == 1 and not m.party then
+        m.aloneSince = m.aloneSince or now
+        if now - m.aloneSince >= C.Practice.fillAfter then m.practice = true m:notify(Str.fillBots, 'info') end
+    else
+        m.aloneSince = nil
+    end
     if m.count >= (m.practice and 1 or def.minPlayers) then
         if m.state == 'waiting' then m.state, m.startAt = 'countdown', now + (m.practice and C.Practice.countdown or def.countdown or C.Countdown); m:pushQueue() end
         if m.count >= def.maxPlayers and m.startAt - now > C.FullCountdown then m.startAt = now + C.FullCountdown; m:pushQueue() end

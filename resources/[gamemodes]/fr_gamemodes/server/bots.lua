@@ -37,10 +37,18 @@ RegisterNetEvent('fr_gm:bot', function(net)
     local src = source
     local m = GM.matchOf(src)
     if not m or not m.practice or m.botHost ~= src or type(net) ~= 'number' or not FR.rateLimit(src, 'gm:bot', 4, 12) then return end
-    local ent = NetworkGetEntityFromNetworkId(net)
-    if ent == 0 or GetEntityType(ent) ~= 1 or IsPedAPlayer(ent) then return end
-    m.bots[net] = ent
-    m.entities[#m.entities + 1] = ent
+    -- The entity can reach the server a moment after the event: retry briefly.
+    CreateThread(function()
+        local ent = 0
+        for _ = 1, 20 do
+            ent = NetworkGetEntityFromNetworkId(net)
+            if ent ~= 0 then break end
+            Wait(100)
+        end
+        if ent == 0 or GetEntityType(ent) ~= 1 or IsPedAPlayer(ent) or not m.bots then return end
+        m.bots[net] = ent
+        m.entities[#m.entities + 1] = ent
+    end)
 end)
 
 RegisterNetEvent('fr_gm:botKilled', function(net)

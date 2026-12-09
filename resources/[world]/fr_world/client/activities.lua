@@ -46,10 +46,10 @@ local function openPhone()
     if not IsPedInAnyVehicle(ped, false) then TaskStartScenarioInPlace(ped, 'WORLD_HUMAN_STAND_MOBILE', 0, true) end
     PlaySoundFrontend(-1, 'Pull_Out', 'Phone_SoundSet_Default', true)
     local wanted = GetPlayerWantedLevel(PlayerId()) > 0
-    local quitRow = MissionRunning() and { label = S.mQuit, desc = S.mQuitDesc, ['local'] = 'mission:quit', close = true }
+    local quitRow = MissionRunning() and { icon = '✖', label = S.mQuit, desc = S.mQuitDesc, ['local'] = 'mission:quit', close = true }
     TriggerEvent('fr_ui:open', 'menu', { title = S.phone, phone = true, items = {
-        quitRow or { label = S.jobs, ['local'] = 'freeroam:hubTab', data = { tab = 'gamemodes' }, close = true },
-        { label = S.contacts, items = {
+        quitRow or { icon = '🎮', label = S.jobs, ['local'] = 'freeroam:hubTab', data = { tab = 'gamemodes' }, close = true },
+        { icon = '👥', label = S.contacts, items = {
             { label = S.mechanic, ['local'] = 'garage:pvMenu' },
             { label = S.gerald, call = 'mission:list', data = { contact = 'gerald' } },
             { label = S.martin, call = 'mission:list', data = { contact = 'martin' } },
@@ -60,11 +60,11 @@ local function openPhone()
             { label = S.simeon, call = 'world:simeonInfo' },
             { label = S.mors, ['local'] = 'freeroam:hubTab', data = { tab = 'garage' }, close = true },
         } },
-        { label = S.mazeBank, call = 'world:bankApp' },
-        { label = S.org, call = 'org:menu' },
-        { label = S.services, call = 'world:services' },
-        { label = S.daily, call = 'daily:list' },
-        { label = S.settings, ['local'] = 'freeroam:hubTab', data = { tab = 'settings' }, close = true },
+        { icon = '🏦', label = S.mazeBank, call = 'world:bankApp' },
+        { icon = '💼', label = S.org, call = 'org:menu' },
+        { icon = '🎯', label = S.services, call = 'world:services' },
+        { icon = '📅', label = S.daily, call = 'daily:list' },
+        { icon = '⚙', label = S.settings, ['local'] = 'freeroam:hubTab', data = { tab = 'settings' }, close = true },
     } })
 end
 AddEventHandler('fr_ui:closed', function(layer)

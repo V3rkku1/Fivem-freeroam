@@ -42,9 +42,13 @@ local function spawnBot(my)
     local x, y = s.x + math.random() * 4 - 2, s.y + math.random() * 4 - 2
     RequestCollisionAtCoord(x, y, s.z)
     local ok, gz = GetGroundZFor_3dCoord(x, y, s.z + 50.0, false)
-    local ped = CreatePed(4, hash, x, y, ok and gz or s.z, s.w, true, true)
+    local ped = CreatePed(4, hash, x, y, (ok and gz or s.z) + 0.5, s.w, true, true)
     SetModelAsNoLongerNeeded(hash)
-    if not DoesEntityExist(ped) then return end
+    if not FR.waitFor(function() return DoesEntityExist(ped) and NetworkGetEntityIsNetworked(ped) end, 3000) then
+        print(('[fr_gamemodes] bot spawn failed at %.1f %.1f (entity lockdown or model)'):format(x, y))
+        if DoesEntityExist(ped) then DeleteEntity(ped) end
+        return
+    end
     SetEntityAsMissionEntity(ped, true, true)
     SetPedRelationshipGroupHash(ped, GROUP)
     SetPedArmour(ped, cfg.armor)
@@ -95,6 +99,8 @@ RegisterNetEvent('fr_gm:bots', function(c)
             spawnBot(my)
             Wait(250)
         end
+        -- Grace period: the match state bag can land after this event.
+        FR.waitFor(function() return LocalPlayer.state.match ~= nil end, 5000)
         while my == token and LocalPlayer.state.match do
             local now = GetGameTimer()
             for i = #bots, 1, -1 do

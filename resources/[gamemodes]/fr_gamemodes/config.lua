@@ -10,6 +10,7 @@ Config.Practice = {
     models = { 'g_m_y_lost_01', 'g_m_y_mexgoon_02', 'g_m_y_ballaeast_01', 's_m_y_blackops_01', 'g_m_m_armgoon_01', 'g_m_y_salvagoon_01' },
     accuracy = 35,           -- 0-100
     respawn = 5,             -- s before a dead bot is replaced
+    fillAfter = 20,          -- s alone in a normal lobby before it starts with bots instead
 }
 
 -- Default rewards; a mode's `rewards` table overrides any key.
@@ -31,6 +32,7 @@ Config.Strings = {
     inviteSent = 'Invite sent to %s', matchStarting = '%s starting on %s', youAre = 'You are %s',
     teamWin = '%s win!', playerWin = '%s wins!', draw = 'Draw', respawnIn = 'Respawning…',
     eliminated = 'Eliminated', spectating = 'Spectating', practice = 'Practice: %s (no rewards)', bot = 'Bot',
+    fillBots = 'No other players found: starting with AI opponents (no rewards).',
 }
 
 -- Filled by modes/*/config.lua
