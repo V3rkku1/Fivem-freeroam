@@ -27,6 +27,11 @@ tasks:
     src: ./tmp/fr/txadmin/server.cfg
     dest: ./server.cfg
 
+  # pma-voice (proximity voice)
+  - action: download_github
+    src: https://github.com/AvarianKnight/pma-voice
+    dest: ./resources/[standalone]/pma-voice
+
   # oxmysql (release build)
   - action: download_file
     url: https://github.com/overextended/oxmysql/releases/latest/download/oxmysql.zip

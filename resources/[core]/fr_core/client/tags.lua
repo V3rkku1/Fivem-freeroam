@@ -18,7 +18,7 @@ CreateThread(function()
                 if near and not IsEntityVisible(ped) then near = false end
                 if near then
                     local st = Player(GetPlayerServerId(pl)).state
-                    local text = ('%s'):format(st.name or GetPlayerName(pl))
+                    local text = ('%s%s'):format(st.name or GetPlayerName(pl), st.badsport and ' [BAD SPORT]' or '')
                     local t = tags[pl]
                     if not t or t.text ~= text or t.ped ~= ped or not IsMpGamerTagActive(t.tag) then
                         clear(pl)

@@ -18,20 +18,20 @@ Config.RespawnDelay = 3000     -- ms of the WASTED screen before respawning
 Config.Respawn = { mode = 'near', minDist = 60.0, maxDist = 180.0, protect = 3000 }
 Config.TeleportCooldown = 60   -- s between voluntary spawn changes while alive
 
--- Weapons players can put in their saved loadout. rank = level needed to unlock it.
+-- Weapons players can put in their saved loadout. price = bought once at Ammu-Nation (fr_world); no price = free. rank = level needed to unlock it.
 Config.Weapons = {
     { name = 'WEAPON_PISTOL', label = 'Pistol', ammo = 250, rank = 1 },
-    { name = 'WEAPON_COMBATPISTOL', label = 'Combat Pistol', ammo = 250, rank = 3 },
-    { name = 'WEAPON_MICROSMG', label = 'Micro SMG', ammo = 400, rank = 5 },
-    { name = 'WEAPON_SMG', label = 'SMG', ammo = 400, rank = 8 },
-    { name = 'WEAPON_ASSAULTRIFLE', label = 'Assault Rifle', ammo = 400, rank = 12 },
-    { name = 'WEAPON_CARBINERIFLE', label = 'Carbine Rifle', ammo = 400, rank = 15 },
-    { name = 'WEAPON_PUMPSHOTGUN', label = 'Pump Shotgun', ammo = 120, rank = 6 },
-    { name = 'WEAPON_SNIPERRIFLE', label = 'Sniper Rifle', ammo = 60, rank = 20 },
+    { name = 'WEAPON_COMBATPISTOL', label = 'Combat Pistol', ammo = 250, rank = 3, price = 3200 },
+    { name = 'WEAPON_MICROSMG', label = 'Micro SMG', ammo = 400, rank = 5, price = 7500 },
+    { name = 'WEAPON_SMG', label = 'SMG', ammo = 400, rank = 8, price = 9800 },
+    { name = 'WEAPON_ASSAULTRIFLE', label = 'Assault Rifle', ammo = 400, rank = 12, price = 12000 },
+    { name = 'WEAPON_CARBINERIFLE', label = 'Carbine Rifle', ammo = 400, rank = 15, price = 13000 },
+    { name = 'WEAPON_PUMPSHOTGUN', label = 'Pump Shotgun', ammo = 120, rank = 6, price = 3500 },
+    { name = 'WEAPON_SNIPERRIFLE', label = 'Sniper Rifle', ammo = 60, rank = 20, price = 20000 },
     { name = 'WEAPON_KNIFE', label = 'Knife', ammo = 1, rank = 1 },
     { name = 'WEAPON_BAT', label = 'Bat', ammo = 1, rank = 1 },
-    { name = 'WEAPON_GRENADE', label = 'Grenade', ammo = 5, rank = 10 },
-    { name = 'WEAPON_RPG', label = 'RPG', ammo = 5, rank = 25 },
+    { name = 'WEAPON_GRENADE', label = 'Grenade', ammo = 5, rank = 10, price = 5000 },
+    { name = 'WEAPON_RPG', label = 'RPG', ammo = 5, rank = 25, price = 26000 },
 }
 Config.DefaultLoadout = { 'WEAPON_PISTOL', 'WEAPON_KNIFE' }
 Config.MaxLoadout = 6
@@ -185,5 +185,8 @@ Config.Strings = {
     noPlayers = 'No other players',
     wasted = 'WASTED', killedBy = 'Killed by %s', pickHint = 'Press ~INPUT_JUMP~ to choose a spawn point',
     noPerm = 'You are not allowed to use that.', usage = 'Usage: %s', notFound = 'Player not found.', notInVehicle = 'You are not in a vehicle.',
+    menuInventory = 'Inventory', menuInventoryDesc = 'Snacks and body armor.',
+    menuServices = 'Services', menuServicesDesc = 'Place a bounty or hire a mugger.',
+    menuDaily = 'Daily objectives', menuDailyDesc = 'Three objectives a day, plus a login streak bonus.',
     on = 'On', off = 'Off',
 }

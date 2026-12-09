@@ -76,13 +76,15 @@ const On = {
         renderTop();
         if (old && old.id === p.id) {
             if (p.xp > old.xp) rankBar(old, p);
-            if (p.money !== old.money) cashPop(old.money, p.money);
+            if (p.money !== old.money || p.cash !== old.cash) cashPop(old, p);
         }
         if (isOpen('hub') && ['profile', 'settings'].includes(S.tab)) renderTab();
     },
     notify: d => toast(d.text, d.kind),
     announce: d => toast(`<b>${esc(d.title)}</b><br>${esc(d.text)}`, 'warn', 9000, true),
     levelup: d => { shard(t('rankUp'), d.level, t('rankUpSub')); sound('buy'); },
+    cashShow: () => S.profile && cashPop(null, S.profile),
+    shard: d => { shard(d.title, d.big, d.sub); sound('buy'); },
     hud: d => Hud.set(d),
     kill: d => feed(d),
     queue: d => queuePill(d),
@@ -172,6 +174,7 @@ const Tabs = {
             ${panel(4, `<h3>${t('loadout')}</h3><p class="muted">${t('loadoutDesc', d.max)}</p><div class="chips" id="loadout">${d.weapons.map(w =>
                 w.rank > d.level
                     ? `<button class="chip locked" disabled>🔒 ${esc(w.label)} · ${t('rank')} ${w.rank}</button>`
+                    : w.owned === false ? `<button class="chip locked" disabled title="${t('buyAmmu')}">🛒 ${esc(w.label)} · ${money(w.price)}</button>`
                     : `<button class="chip ${S.loadout.has(w.name) ? 'on' : ''}" data-act="weapon" data-name="${esc(w.name)}">${esc(w.label)}</button>`).join('')}</div>
                 <div class="row" style="margin-top:1rem"><button class="btn primary" data-act="saveLoadout">${t('save')}</button></div>`, 'wide-col')}
         </div>`;
@@ -784,9 +787,10 @@ function rankBar(old, p) {
 }
 
 let cashTimer = null;
-function cashPop(a, b) {
-    const el = $('#cash'), d = b - a;
-    el.innerHTML = `<b>${money(b)}</b><span class="${d > 0 ? 'good' : 'bad'}">${d > 0 ? '+' : '-'}${money(Math.abs(d))}</span>`;
+// GTA Online top-right money: cash (green), bank below, and the change. old = null just shows the balances (Z key).
+function cashPop(old, p) {
+    const el = $('#cash'), d = old ? p.money - old.money : 0;
+    el.innerHTML = `<b>${money(p.cash ?? p.money)}</b><small>${t('bankShort')} ${money(p.bank ?? 0)}</small>${d ? `<span class="${d > 0 ? 'good' : 'bad'}">${d > 0 ? '+' : '-'}${money(Math.abs(d))}</span>` : ''}`;
     el.classList.add('show');
     clearTimeout(cashTimer);
     cashTimer = setTimeout(() => el.classList.remove('show'), 4500);

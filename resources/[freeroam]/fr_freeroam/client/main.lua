@@ -153,8 +153,13 @@ local function buildMenu()
         items[#items + 1] = { label = S.menuPassive, desc = S.menuPassiveDesc, check = LocalPlayer.state.passive == true, call = 'freeroam:passive' }
         items[#items + 1] = { label = S.menuEvent, desc = S.menuEventDesc, call = 'freeroam:event:join', close = true }
         items[#items + 1] = { label = S.menuSpawn, desc = S.menuSpawnDesc, ['local'] = 'freeroam:openSpawn', close = true }
+        if GetResourceState('fr_world') == 'started' then
+            items[#items + 1] = { label = S.menuInventory, desc = S.menuInventoryDesc, call = 'world:inventory' }
+            items[#items + 1] = { label = S.menuServices, desc = S.menuServicesDesc, call = 'world:services' }
+        end
         for _, it in ipairs(MenuFeatures(perms)) do items[#items + 1] = it end
     end
+    items[#items + 1] = { label = S.menuDaily, desc = S.menuDailyDesc, call = 'daily:list' }
     local house = LocalPlayer.state.house
     if house then
         items[#items + 1] = { label = S.menuHouse, ['local'] = 'house:menu' }   -- built by fr_housing

@@ -35,8 +35,10 @@ CreateThread(function()
                         ShowHeadingIndicatorOnBlip(b, sprite == 1)
                         name(b, pl)   -- a sprite change resets the name
                     end
-                    local passive = Player(GetPlayerServerId(pl)).state.passive
-                    SetBlipAlpha(b, passive and 110 or 255)
+                    local st = Player(GetPlayerServerId(pl)).state
+                    SetBlipAlpha(b, st.passive and 110 or 255)
+                    SetBlipColour(b, st.bounty and 1 or 0)        -- bounty targets are red and flash
+                    SetBlipFlashes(b, st.bounty ~= nil)
                 end
             end
         end

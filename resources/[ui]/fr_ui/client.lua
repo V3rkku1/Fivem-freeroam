@@ -51,6 +51,11 @@ RegisterNUICallback('sound', function(d, cb)
     cb(true)
 end)
 
+-- Z (hold): expanded radar and cash/bank, like GTA Online's multiplayer info key.
+RegisterCommand('+fr_info', function() SetBigmapActive(true, false); send('cashShow', true) end, false)
+RegisterCommand('-fr_info', function() SetBigmapActive(false, false) end, false)
+RegisterKeyMapping('+fr_info', 'Show big map and money', 'keyboard', 'Z')
+
 RegisterCommand('fr_hub', function() send('toggle', { layer = 'hub' }) end, false)
 RegisterKeyMapping('fr_hub', 'Open hub menu', 'keyboard', Config.Keys.hub)
 

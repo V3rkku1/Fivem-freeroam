@@ -206,6 +206,7 @@ FR.callback('freeroam:event:join', function(src)
     if cur.state == 'run' and not cur.cfg.lateJoin then return false end
     cur.players[src] = { score = 0 }
     FR.notify(src, S.eventJoined:format(cur.cfg.label), 'success')
+    exports.fr_core:dailyProgress(src, 'event', 1)
     if cur.state == 'run' and cur.k.join then cur.k.join(cur, src) end
     return true
 end, 1)

@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Loading</title>
+<style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@500;600&family=Rajdhani:wght@700&display=swap');
+    * { margin: 0; box-sizing: border-box; }
+    body { height: 100vh; overflow: hidden; color: #e9ecf5; font: 500 1.6vh Inter, sans-serif;
+        background: radial-gradient(ellipse at 70% 20%, #2a3d7a 0%, transparent 55%), radial-gradient(ellipse at 10% 90%, #5b2a6e 0%, transparent 50%), #07080d; }
+    .brand { position: absolute; left: 6vh; bottom: 16vh; font: italic 700 10vh/1 Rajdhani, sans-serif; letter-spacing: .03em; text-shadow: 0 1vh 4vh rgba(0, 0, 0, .6); }
+    .brand small { display: block; font: 600 2vh Inter, sans-serif; font-style: normal; color: #8a93a8; letter-spacing: .2em; margin-top: 1vh; }
+    .tip { position: absolute; right: 6vh; bottom: 10vh; width: 42vh; padding: 2vh; border-left: .4vh solid #5b8cff; background: rgba(12, 14, 22, .6); transition: opacity .4s; }
+    .tip b { display: block; font: 700 1.4vh Rajdhani, sans-serif; letter-spacing: .15em; color: #5b8cff; margin-bottom: .6vh; }
+    .bar { position: absolute; left: 0; right: 0; bottom: 0; height: .6vh; background: rgba(255, 255, 255, .08); }
+    .bar i { display: block; height: 100%; width: 100%; background: #5b8cff; transform-origin: left; transform: scaleX(0); transition: transform .4s; }
+    .spin { position: absolute; right: 6vh; bottom: 3vh; display: flex; align-items: center; gap: 1vh; color: #8a93a8; }
+    .spin::before { content: ''; width: 1.8vh; height: 1.8vh; border: .3vh solid #5b8cff; border-right-color: transparent; border-radius: 50%; animation: r 1s linear infinite; }
+    @keyframes r { to { transform: rotate(360deg); } }
+</style>
+</head>
+<body>
+    <div class="brand">FREEROAM<small>LOS SANTOS ONLINE</small></div>
+    <div class="tip" id="tip"><b>TIP</b><span></span></div>
+    <div class="spin" id="state">Loading</div>
+    <div class="bar"><i id="bar"></i></div>
+<script>
+    const TIPS = [
+        'Press F1 for the hub: gamemodes, garage, properties and settings.',
+        'Press M for the interaction menu: personal vehicle, inventory, services and daily objectives.',
+        'Cash is dropped when you die. Deposit it at any ATM to keep it safe.',
+        'Hold Z to see the big map and your money.',
+        'Passive mode (M menu) makes you a ghost to other players.',
+        'Buy snacks at 24/7 and body armor at Ammu-Nation. Use them from the M menu.',
+        'Executive offices fill their safe with business income over time.',
+        'Destroying other players\' personal vehicles makes you a Bad Sport.',
+        'Daily objectives reset every day. Log in on consecutive days for a bigger bonus.',
+    ];
+    const tip = document.querySelector('#tip span');
+    let i = Math.floor(Math.random() * TIPS.length);
+    const next = () => { tip.textContent = TIPS[i++ % TIPS.length]; };
+    next();
+    setInterval(next, 7000);
+    window.addEventListener('message', e => {
+        const d = e.data || {};
+        if (d.eventName === 'loadProgress') document.getElementById('bar').style.transform = `scaleX(${d.loadFraction})`;
+        if (d.eventName === 'startInitFunction' || d.eventName === 'startDataFileEntries') document.getElementById('state').textContent = 'Loading Los Santos';
+    });
+</script>
+</body>
+</html>

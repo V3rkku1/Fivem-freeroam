@@ -97,6 +97,7 @@ FR.callback('garage:modshop:buy', function(src, d)
     local price, apply = change(c, d.value, props)
     if not price then return false end
     if not exports.fr_core:removeMoney(src, price) then FR.notify(src, S.noMoney, 'error') return false end
+    if price > 0 then exports.fr_core:dailyProgress(src, 'modshop', 1) end
     apply()
     if c.kind == 'repair' then
         TriggerClientEvent('fr_garage:repair', src)

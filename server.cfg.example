@@ -29,6 +29,14 @@ ensure fr_freeroam
 ensure fr_garage
 ensure fr_gamemodes
 ensure fr_housing
+ensure fr_world
+ensure fr_loading
+
+# Proximity voice: install https://github.com/AvarianKnight/pma-voice into resources/, then uncomment
+# setr voice_useNativeAudio true
+# setr voice_useSendingRangeOnly true
+# setr voice_defaultCycle "F11"
+# ensure pma-voice
 
 # Permissions: fr.admin = hub admin tab; fr.police = /impound seize
 add_ace group.admin fr.admin allow

@@ -14,11 +14,19 @@ end
 
 local function inFreeroam(src) return FR.bucket(src) == 0 and not Player(src).state.garage end
 
+-- Weapons with a price must be bought (Ammu-Nation in fr_world) before they can go in the loadout.
+local function owns(src, name)
+    local w = WEAPONS[name]
+    if not w or not w.price then return w ~= nil end
+    for _, n in ipairs(exports.fr_core:getExtra(src, 'weapons') or {}) do if n == name then return true end end
+    return false
+end
+
 local function giveLoadout(src)
     local list = {}
     local level = (exports.fr_core:getProfile(src) or {}).level or 1
     for _, name in ipairs(Loadouts[src] or Config.DefaultLoadout) do
-        if WEAPONS[name] and (WEAPONS[name].rank or 1) <= level then list[#list + 1] = { name = WEAPONS[name].name, ammo = WEAPONS[name].ammo } end
+        if WEAPONS[name] and (WEAPONS[name].rank or 1) <= level and owns(src, name) then list[#list + 1] = { name = WEAPONS[name].name, ammo = WEAPONS[name].ammo } end
     end
     FR.giveWeapons(src, list, true)
 end
@@ -96,7 +104,7 @@ end)
 -- Loadouts -------------------------------------------------------------------------------------
 FR.callback('freeroam:state', function(src)
     local weapons, vehicles = {}, {}
-    for _, w in ipairs(Config.Weapons) do weapons[#weapons + 1] = { name = w.name, label = w.label, rank = w.rank or 1 } end
+    for _, w in ipairs(Config.Weapons) do weapons[#weapons + 1] = { name = w.name, label = w.label, rank = w.rank or 1, price = w.price, owned = owns(src, w.name) } end
     for _, v in ipairs(Config.Vehicles) do vehicles[#vehicles + 1] = { model = v.model, label = v.label } end
     return {
         passive = Player(src).state.passive == true,
@@ -115,7 +123,7 @@ FR.callback('freeroam:loadout:set', function(src, data)
     local list, seen = {}, {}
     local level = (exports.fr_core:getProfile(src) or {}).level or 1
     for _, name in ipairs(data.weapons) do
-        if not WEAPONS[name] or seen[name] or (WEAPONS[name].rank or 1) > level then return false end
+        if not WEAPONS[name] or seen[name] or (WEAPONS[name].rank or 1) > level or not owns(src, name) then return false end
         seen[name] = true
         list[#list + 1] = name
     end
@@ -235,3 +243,13 @@ FR.callback('admin:world', function(src, data)
 end, 2)
 
 exports('giveLoadout', giveLoadout)
+
+-- For fr_world (Ammu-Nation): weapon list with ownership, and re-giving the loadout after a purchase.
+exports('weaponShop', function(src)
+    local list = {}
+    for _, w in ipairs(Config.Weapons) do
+        if w.price then list[#list + 1] = { name = w.name, label = w.label, price = w.price, rank = w.rank or 1, owned = owns(src, w.name), ammo = w.ammo } end
+    end
+    return list
+end)
+exports('refreshLoadout', function(src) if inFreeroam(src) then giveLoadout(src) end end)

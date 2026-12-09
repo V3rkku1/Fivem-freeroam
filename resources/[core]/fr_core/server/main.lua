@@ -13,7 +13,7 @@ end
 
 local function view(p)
     return {
-        id = p.src, name = p.name, level = p.level, xp = p.xp, money = p.money, settings = p.settings,
+        id = p.src, name = p.name, level = p.level, xp = p.xp, money = p.money + p.bank, cash = p.money, bank = p.bank, settings = p.settings,
         xpCur = xpFor(p.level), xpNext = xpFor(p.level + 1), admin = FR.isAdmin(p.src), stats = p.stats,
         needsCharacter = p.charName == nil or p.appearance == nil,
     }
@@ -47,11 +47,11 @@ local function load(src)
     local lic = GetPlayerIdentifierByType(src, 'license')
     if not lic then return DropPlayer(src, Config.Strings.noLicense) end
     local name = (GetPlayerName(src) or 'Player'):sub(1, 64)
-    local row = MySQL.single.await('SELECT id, xp, level, money, settings, char_name, appearance FROM players WHERE license = ?', { lic })
+    local row = MySQL.single.await('SELECT id, xp, level, money, bank, extra, settings, char_name, appearance FROM players WHERE license = ?', { lic })
     if not row then
-        local id = MySQL.insert.await('INSERT INTO players (license, name, money, settings) VALUES (?, ?, ?, ?)',
+        local id = MySQL.insert.await('INSERT INTO players (license, name, money, bank, settings) VALUES (?, ?, 0, ?, ?)',
             { lic, name, Config.StartMoney, json.encode(Config.DefaultSettings) })
-        row = { id = id, xp = 0, level = 1, money = Config.StartMoney }
+        row = { id = id, xp = 0, level = 1, money = 0, bank = Config.StartMoney }
     end
     MySQL.insert.await('INSERT IGNORE INTO player_stats (player_id) VALUES (?)', { row.id })
     local stats = MySQL.single.await('SELECT * FROM player_stats WHERE player_id = ?', { row.id }) or {}
@@ -62,9 +62,11 @@ local function load(src)
         if type(settings[k]) ~= type(v) then settings[k] = v end
     end
     local okA, appearance = pcall(json.decode, row.appearance or 'null')
+    local okE, extra = pcall(json.decode, row.extra or '{}')
     if row.char_name then name = row.char_name end
     local p = { id = row.id, src = src, license = lic, name = name, xp = row.xp, level = row.level,
-        money = row.money, settings = settings, stats = {}, ptAt = os.time(), rpAt = os.time(),
+        money = row.money, bank = row.bank or 0, extra = okE and type(extra) == 'table' and extra or {},
+        settings = settings, stats = {}, ptAt = os.time(), rpAt = os.time(),
         charName = row.char_name, appearance = okA and type(appearance) == 'table' and appearance or nil }
     for _, k in ipairs(STATS) do p.stats[k] = stats[k] or 0 end
     Players[src], ByPid[p.id] = p, src
@@ -88,8 +90,8 @@ local function saveQueries(p, q)
     local now = os.time()
     p.stats.playtime = p.stats.playtime + (now - p.ptAt)
     p.ptAt = now
-    q[#q + 1] = { query = 'UPDATE players SET name = ?, xp = ?, level = ?, money = ?, settings = ?, last_seen = NOW() WHERE id = ?',
-        values = { p.name, p.xp, p.level, p.money, json.encode(p.settings), p.id } }
+    q[#q + 1] = { query = 'UPDATE players SET name = ?, xp = ?, level = ?, money = ?, bank = ?, extra = ?, settings = ?, last_seen = NOW() WHERE id = ?',
+        values = { p.name, p.xp, p.level, p.money, p.bank, json.encode(p.extra), json.encode(p.settings), p.id } }
     local sets, values = {}, {}
     for _, k in ipairs(STATS) do sets[#sets + 1] = k .. ' = ?'; values[#values + 1] = p.stats[k] end
     values[#values + 1] = p.id
@@ -211,11 +213,13 @@ local function setBucket(src, b)
 end
 
 -- Exports -------------------------------------------------------------------------------------
-local function addMoney(src, n)
+-- Money: p.money is cash on hand, p.bank the bank account. Earnings go to the bank unless `to` is 'cash';
+-- spending takes cash first, then bank (GTA Online). Cash is what you lose on death and to muggers.
+local function addMoney(src, n, to)
     local p = Players[src]
     n = math.tointeger(n)
     if not p or not n or n <= 0 then return false end
-    p.money = p.money + n
+    if to == 'cash' then p.money = p.money + n else p.bank = p.bank + n end
     pushProfile(p)
     return true
 end
@@ -223,8 +227,32 @@ end
 local function removeMoney(src, n)
     local p = Players[src]
     n = math.tointeger(n)
-    if not p or not n or n < 0 or p.money < n then return false end
-    p.money = p.money - n
+    if not p or not n or n < 0 or p.money + p.bank < n then return false end
+    local fromCash = math.min(p.money, n)
+    p.money, p.bank = p.money - fromCash, p.bank - (n - fromCash)
+    pushProfile(p)
+    return true
+end
+
+-- Takes up to n from cash only; returns what was taken.
+local function takeCash(src, n)
+    local p = Players[src]
+    n = math.tointeger(n)
+    if not p or not n or n <= 0 then return 0 end
+    local t = math.min(p.money, n)
+    p.money = p.money - t
+    if t > 0 then pushProfile(p) end
+    return t
+end
+
+-- Moves money between cash and bank (ATM / bank app). dir = 'deposit' or 'withdraw'.
+local function transfer(src, dir, n)
+    local p = Players[src]
+    n = math.tointeger(n)
+    if not p or not n or n <= 0 then return false end
+    if dir == 'deposit' and p.money >= n then p.money, p.bank = p.money - n, p.bank + n
+    elseif dir == 'withdraw' and p.bank >= n then p.money, p.bank = p.money + n, p.bank - n
+    else return false end
     pushProfile(p)
     return true
 end
@@ -259,7 +287,13 @@ exports('getProfile', function(src) return Players[src] and view(Players[src]) e
 exports('getPlayerId', function(src) return Players[src] and Players[src].id end)
 exports('getSource', function(pid) return ByPid[pid] end)
 exports('getName', function(src) return Players[src] and Players[src].name end)
-exports('getMoney', function(src) return Players[src] and Players[src].money or 0 end)
+exports('getMoney', function(src) return Players[src] and Players[src].money + Players[src].bank or 0 end)
+exports('getCash', function(src) return Players[src] and Players[src].money or 0 end)
+exports('takeCash', takeCash)
+exports('transfer', transfer)
+-- Per-player JSON data owned by other resources (inventory, weapons, daily...). Saved with the profile.
+exports('getExtra', function(src, key) return Players[src] and Players[src].extra[key] end)
+exports('setExtra', function(src, key, v) if Players[src] then Players[src].extra[key] = v end end)
 exports('getStats', function(src) return Players[src] and Players[src].stats end)
 exports('addMoney', addMoney)
 exports('removeMoney', removeMoney)

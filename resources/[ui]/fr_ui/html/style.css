@@ -414,6 +414,7 @@ input[type=range]:disabled { opacity: .35; }
 #cash { position: fixed; top: 2vh; right: 3vh; text-align: right; opacity: 0; transform: translateX(1rem); transition: opacity .3s var(--ease), transform .3s var(--ease); pointer-events: none; }
 #cash.show { opacity: 1; transform: none; }
 #cash b { display: block; font-family: Rajdhani, Inter, sans-serif; font-size: 2.2rem; color: #7ee08f; text-shadow: 0 .15rem .8rem rgba(0, 0, 0, .9); }
+#cash small { display: block; font: 700 1.1rem Rajdhani, Inter, sans-serif; color: #cfd6e4; text-shadow: 0 .15rem .8rem rgba(0, 0, 0, .9); }
 #cash span { font-family: Rajdhani, Inter, sans-serif; font-size: 1.4rem; font-weight: 700; text-shadow: 0 .15rem .8rem rgba(0, 0, 0, .9); }
 #killfeed { top: 9vh; }
 

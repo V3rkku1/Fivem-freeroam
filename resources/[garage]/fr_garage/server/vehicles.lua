@@ -42,6 +42,7 @@ end
 local function destroyed(src, a)
     Active[src] = nil
     local hit, payer = LastHit[a.veh], nil
+    if hit and hit.src ~= src and os.time() - hit.at <= 15 then TriggerEvent('fr:bus:pvDestroyed', hit.src, src) end
     if hit and hit.src ~= src and os.time() - hit.at <= 15 and GetPlayerName(hit.src)
         and exports.fr_core:removeMoney(hit.src, Config.Insurance.fee) then
         payer = hit.src

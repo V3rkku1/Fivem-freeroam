@@ -15,7 +15,7 @@ Config.Sounds = {
 
 -- Every string the NUI shows. %s placeholders are filled in order.
 Config.Strings = {
-    brand = 'FREEROAM',
+    brand = 'FREEROAM', bankShort = 'BANK', buyAmmu = 'Buy it at Ammu-Nation',
     tab_freeroam = 'Freeroam', tab_gamemodes = 'Gamemodes', tab_garage = 'Garage', tab_profile = 'Profile',
     tab_leaderboards = 'Leaderboards', tab_settings = 'Settings', tab_admin = 'Admin',
     loading = 'Loading…', error = 'Something went wrong', close = 'Close', back = 'Back', save = 'Save',
