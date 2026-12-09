@@ -1,1 +1,124 @@
 # Fivem-freeroam
+
+Standalone FiveM server base: freeroam core with selectable gamemodes, a GTA Online style garage/personal-vehicle system and a glass NUI hub. Lua 5.4, OneSync Infinity, oxmysql. No ESX/QBCore, no UI framework.
+
+## Install
+
+1. **Server:** get the latest FXServer artifacts and a `server-data` folder (cfx default resources: `sessionmanager`, `chat`, `hardcap`).
+2. **Resources:** copy `resources/*` from this repo into `server-data/resources/`, keeping the `[core]`, `[data]`, … folders.
+3. **oxmysql:** install [oxmysql](https://github.com/overextended/oxmysql/releases) into `resources/`.
+4. **Database:** create an empty MySQL/MariaDB database, for example `fivem`. Tables are created on first start by `fr_data`, from the migrations listed in `[data]/fr_data/server.lua`. Applied migrations are tracked, so restarts are safe. To change the schema, add a new numbered `.sql` file and append its name to that list.
+5. **Config:** copy `server.cfg.example` to `server-data/server.cfg`. Set `sv_licenseKey` and `mysql_connection_string`. Keep the `ensure` order.
+6. **Admins:** give yourself admin, either with `add_principal identifier.license:<yours> group.admin` or in txAdmin. The `fr.admin` ace unlocks the Admin tab; `fr.police` allows `/impound`.
+7. **Start:** start the server. The F1 hub opens on first join.
+
+Do **not** run `spawnmanager` or `basic-gamemode`: `fr_core` owns spawning.
+
+## Resources
+
+| Folder | Resource | Role |
+|---|---|---|
+| `[data]` | `fr_data` | Runs SQL migrations, then sets `GlobalState.frDb`. |
+| `[core]` | `fr_core` | Profiles, money/XP/levels, stats, bans, routing buckets, callbacks, world markers, admin, leaderboards. |
+| `[ui]` | `fr_ui` | NUI: hub (F1), menus, HUD, toasts, queue pill, results, scoreboard (TAB). |
+| `[freeroam]` | `fr_freeroam` | Spawn picker, loadouts, passive mode, interaction menu (M), emotes, weather/clock, freeroam events. |
+| `[garage]` | `fr_garage` | Properties, garages and interiors, personal vehicles, mechanic, insurance, impound, dealer, mod shop. |
+| `[gamemodes]` | `fr_gamemodes` | Manager, matchmaking, parties, and modes: TDM, FFA, Racing, CTF, KOTH, LTS, Derby, Cops & Robbers, Vigilante, Hunted. |
+
+Everything a player sees or earns is set in each resource's `config.lua`: strings, prices, spawns, rewards, keys.
+
+## Keys
+
+| Key | Action |
+|---|---|
+| F1 | Hub |
+| TAB | Scoreboard |
+| M | Interaction menu |
+| E / G / H | Gamemode primary / secondary / tertiary action |
+| F5 | Start Vigilante (driver seat of a police car) |
+
+All keys are rebindable in GTA settings → Key Bindings → FiveM.
+
+## Architecture
+
+- **Callbacks** (`@fr_core/shared/lib.lua`, global `FR`):
+  - Server: `FR.callback(name, fn(src, ...), perSec)` registers a handler.
+  - Client: `FR.await(name, ...)` calls one.
+  - Server→client: `FR.awaitClient(src, name, ...)` calls `FR.clientCallback`.
+  - Every callback is rate-limited with a token bucket, and arguments are validated with `FR.int/str/vec`.
+- **Server bus** (local `TriggerEvent`):
+  - `fr:bus:playerLoaded(src, pid)`
+  - `fr:bus:playerReady(src, pid)`
+  - `fr:bus:playerDropped(src, pid)`
+  - `fr:bus:playerDied(src, killer, weapon)`: the killer is resolved server-side.
+  - `fr:bus:levelUp`
+  - `fr:bus:matchJoin(src)`
+- **UI bridge:** use `FR.push(src, kind, data)` for HUD, queue, results and kill feed, and `FR.notify(src, text, kind)` for toasts. NUI calls reach server callbacks through the `call` NUI callback.
+- **World markers:** `FR.world(src, ns, { blips, zones, checkpoint })` sets markers per namespace (`fre` = freeroam events, `gm` = matches).
+- **State bags:**
+  - Player: `name`, `level`, `bucket`, `activity`, `passive`, `garage`, `match`, `team`, `teamBlip`, `role`, `loot`, `admin`.
+  - Global: `frDb`, `weather`, `clock`.
+- **Routing buckets:** freeroam is bucket 0. Matches and garage interiors take a bucket from `exports.fr_core:allocBucket()`, counted up from `Config.FirstBucket`.
+- **Vehicles:** spawned server-side (`CreateVehicleServerSetter`, orphan mode 2). Mods/colours travel in the `fr:props` entity state bag.
+
+### Core exports (server)
+
+`getProfile, getPlayerId, getSource, getName, getMoney, addMoney, removeMoney, addXP, getStats, addStat, setStat, allocBucket, freeBucket, setBucket, isLoaded`
+
+Client exports: `spawn(coords, opts)`, `setProps(veh, props)`.
+
+Other exports:
+- `fr_freeroam`: `giveLoadout`
+- `fr_garage`: `raceVehicles`, `raceVehicle`
+- `fr_gamemodes`: `registerMode`, `getMatch`, `sameParty`
+
+## Gamemode API
+
+`GM.registerMode(def)` takes these fields:
+- Identity and card: `id, name, description, icon, hue, order`
+- Players and timing: `minPlayers, maxPlayers, duration, teams, maps, lateJoin, partyOnly, countdown, respawnDelay`
+- Loadout and lobby: `weapons, armor, options`
+- Text and payout: `rules, rewards, text`
+
+Hooks (all optional):
+
+```
+onStart(m)  onPlayerJoin(m, src)  onPlayerLeave(m, src, p)  onPlayerDeath(m, src, killer, weapon)
+onTick(m)  onTimeout(m)  onAction(m, src, action)  onCheckpoint(m, src, idx)  onEnd(m, results)
+spawnPoint(m, src)  spawnOpts(m, src)  preferTeam(m, src)  cleanup(m)
+```
+
+Manager flow:
+1. `gm:queue` from the hub, or `GM.joinLobby`.
+2. The lobby fills, then a countdown runs.
+3. `GM.startMatch` gives the match its own bucket, assigns teams (parties stay together) and calls `onStart`.
+4. Ticks run every 1 s.
+5. `m:finish(winner)` pays rewards, writes `match_history`, shows the results screen and returns players to where they queued from.
+
+### Adding a mode
+
+1. Copy `resources/[gamemodes]/fr_gamemodes/template/` to `modes/<id>/`.
+2. In both files, rename `Modes.template` to `Modes.<id>` and set `id = '<id>'`.
+3. Fill `config.lua` with maps, spawns, teams, rewards and strings. Write the hooks you need in `server.lua`; the comments list every `m:` helper.
+4. Optional: add `modes/<id>/client.lua` for client-only logic. Gate it on `LocalPlayer.state.match.mode == '<id>'`.
+5. `restart fr_gamemodes`. The hub card, detail panel, options and queue appear automatically.
+
+The manifest globs `modes/*/`, so no other file changes are needed.
+
+## Calibration (do this before going live)
+
+Coordinates were written without in-game testing and are approximate:
+- Garage interior bays and elevator points
+- Property entrances
+- Race checkpoints
+- C&R banks, vaults and escape points
+- Hunted escape zones
+- Freeroam spawns
+
+Stand at each spot and run `/frpos`, which prints `vector4(x, y, z, h)` to F8. Paste the result into the matching `config.lua`.
+
+## Known shortcuts
+
+- Vehicle damage and fuel are not persisted; only mods, colours and plate are.
+- C&R jail is a timer, not a spectate cell.
+- AI suspects in Vigilante are driven by whichever client owns them. Their tasks are re-issued when network ownership moves, so a chase can stutter briefly at that moment.

@@ -1,0 +1,140 @@
+-- Freeroam client: spawn picker, interaction menu (M), passive ghosting, emotes, time/weather sync.
+local S = Config.Strings
+local firstSpawn, settings = true, {}
+
+AddEventHandler('fr:client:ready', function(me) settings = me.settings or {} end)
+RegisterNetEvent('fr_ui:push', function(kind, data) if kind == 'profile' then settings = data.settings or settings end end)
+
+CreateThread(function()
+    SetMaxWantedLevel(0)
+    for i = 1, 15 do EnableDispatchService(i, false) end
+    SetAudioFlag('PoliceScannerDisabled', true)
+end)
+
+-- Spawn picker ---------------------------------------------------------------------------------
+local function pickSpawn(required)
+    local points = {}
+    for _, s in ipairs(Config.Spawns) do points[#points + 1] = { name = s.name, desc = s.desc, x = s.coords.x, y = s.coords.y } end
+    TriggerEvent('fr_ui:open', 'spawn', { points = points, required = required })
+end
+RegisterNetEvent('fr_freeroam:pickSpawn', pickSpawn)
+
+RegisterNetEvent('fr_freeroam:dead', function()
+    Wait(Config.RespawnDelay)
+    if IsEntityDead(PlayerPedId()) and LocalPlayer.state.bucket == 0 then pickSpawn(true) end
+end)
+
+AddEventHandler('fr_ui:nui:freeroam:openSpawn', function(_, cb) pickSpawn(IsEntityDead(PlayerPedId())); cb(true) end)
+
+AddEventHandler('fr_ui:nui:freeroam:spawn', function(data, cb)
+    local c = FR.await('freeroam:spawn', data.index)
+    if not c then return cb(false) end
+    cb(true)
+    exports.fr_core:spawn(c, { ground = true })
+    FR.await('freeroam:spawned')
+    if firstSpawn then
+        firstSpawn = false
+        if settings.hubOnLogin then TriggerEvent('fr_ui:open', 'hub', {}) end
+    end
+end)
+
+-- Interaction menu -----------------------------------------------------------------------------
+local function buildMenu()
+    local inFreeroam = LocalPlayer.state.bucket == 0
+    local items = {}
+    items[#items + 1] = { label = S.menuVehicle, ['local'] = 'garage:pvMenu' }
+    if inFreeroam then
+        local passive = LocalPlayer.state.passive == true
+        items[#items + 1] = { label = S.menuPassive, right = passive and S.on or S.off, call = 'freeroam:passive', data = { on = not passive }, close = true }
+        items[#items + 1] = { label = S.menuEvent, call = 'freeroam:event:join', close = true }
+        local tools = {}
+        for _, v in ipairs(Config.Vehicles) do tools[#tools + 1] = { label = v.label, call = 'freeroam:vehicle', data = { model = v.model }, close = true } end
+        tools[#tools + 1] = { label = S.menuRepair, ['local'] = 'freeroam:vehtool', data = { action = 'repair' }, close = true }
+        tools[#tools + 1] = { label = S.menuFlip, ['local'] = 'freeroam:vehtool', data = { action = 'flip' }, close = true }
+        items[#items + 1] = { label = S.menuTools, items = tools }
+        items[#items + 1] = { label = S.menuSpawn, ['local'] = 'freeroam:openSpawn', close = true }
+    end
+    local emotes = { { label = S.menuStopEmote, ['local'] = 'freeroam:emote', data = { index = 0 } } }
+    for i, e in ipairs(Config.Emotes) do emotes[#emotes + 1] = { label = e.label, ['local'] = 'freeroam:emote', data = { index = i } } end
+    items[#items + 1] = { label = S.menuEmotes, items = emotes }
+    items[#items + 1] = { label = S.menuSettings, ['local'] = 'freeroam:hubTab', data = { tab = 'settings' }, close = true }
+    return { title = S.menuTitle, items = items }
+end
+
+RegisterCommand('fr_menu', function()
+    if IsPauseMenuActive() or IsEntityDead(PlayerPedId()) then return end
+    TriggerEvent('fr_ui:open', 'menu', buildMenu())
+end, false)
+RegisterKeyMapping('fr_menu', 'Interaction menu', 'keyboard', 'M')
+
+AddEventHandler('fr_ui:nui:freeroam:hubTab', function(data, cb) TriggerEvent('fr_ui:open', 'hub', { tab = data.tab }); cb(true) end)
+
+local toolAt = 0
+AddEventHandler('fr_ui:nui:freeroam:vehtool', function(data, cb)
+    local veh = GetVehiclePedIsIn(PlayerPedId(), false)
+    if veh == 0 or GetGameTimer() < toolAt or LocalPlayer.state.bucket ~= 0 then return cb(false) end
+    toolAt = GetGameTimer() + 10000
+    if data.action == 'repair' then
+        SetVehicleFixed(veh)
+        SetVehicleDeformationFixed(veh)
+    else
+        SetVehicleOnGroundProperly(veh)
+    end
+    cb(true)
+end)
+
+AddEventHandler('fr_ui:nui:freeroam:emote', function(data, cb)
+    local ped, e = PlayerPedId(), Config.Emotes[FR.int(data.index, 0, #Config.Emotes) or 0]
+    ClearPedTasks(ped)
+    if e and not IsPedInAnyVehicle(ped, false) then
+        if e.scenario then
+            TaskStartScenarioInPlace(ped, e.scenario, 0, true)
+        else
+            RequestAnimDict(e.dict)
+            FR.waitFor(function() return HasAnimDictLoaded(e.dict) end, 2000)
+            TaskPlayAnim(ped, e.dict, e.anim, 8.0, -8.0, -1, e.flag or 0, 0, false, false, false)
+            RemoveAnimDict(e.dict)
+        end
+    end
+    cb(true)
+end)
+
+-- Passive mode: ghosting plus no firing while enabled ---------------------------------------------
+local passiveLoop = false
+AddStateBagChangeHandler('passive', ('player:%d'):format(GetPlayerServerId(PlayerId())), function(_, _, on)
+    SetLocalPlayerAsGhost(on == true)
+    SetGhostedEntityAlpha(Config.Passive.alpha)
+    if not on or passiveLoop then return end
+    passiveLoop = true
+    CreateThread(function()
+        while LocalPlayer.state.passive do
+            DisablePlayerFiring(PlayerId(), true)
+            DisableControlAction(0, 140, true)
+            DisableControlAction(0, 141, true)
+            DisableControlAction(0, 142, true)
+            Wait(0)
+        end
+        passiveLoop = false
+    end)
+end)
+
+-- Time and weather: server publishes state; clients follow it -------------------------------------
+local function applyWeather(w)
+    if not w then return end
+    SetWeatherTypeOvertimePersist(w, 15.0)
+    SetForceVehicleTrails(w == 'XMAS')
+    SetForcePedFootstepsTracks(w == 'XMAS')
+end
+AddStateBagChangeHandler('weather', 'global', function(_, _, w) applyWeather(w) end)
+
+CreateThread(function()
+    applyWeather(GlobalState.weather)
+    while true do
+        local c = GlobalState.clock
+        if c then
+            local m = c.freeze and c.base or math.floor(c.base + (GetCloudTimeAsInt() - c.at) / c.spm) % 1440
+            NetworkOverrideClockTime(m // 60, m % 60, 0)
+        end
+        Wait(2000)
+    end
+end)

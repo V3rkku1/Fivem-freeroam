@@ -1,0 +1,6 @@
+server.cfg
+cache/
+txData/
+*.log
+node_modules/
+.DS_Store

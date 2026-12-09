@@ -1,0 +1,38 @@
+# Copy to server.cfg next to the resources/ folder and fill in the placeholders.
+endpoint_add_tcp "0.0.0.0:30120"
+endpoint_add_udp "0.0.0.0:30120"
+
+sv_hostname "Freeroam | Gamemodes"
+sets sv_projectName "Freeroam"
+sets sv_projectDesc "Freeroam with selectable gamemodes, garages and properties"
+sets tags "freeroam,gamemodes,racing,pvp"
+sv_maxclients 64
+sv_licenseKey "CHANGE_ME"
+set steam_webApiKey "none"
+
+# OneSync Infinity (required: routing buckets, server-side entity creation)
+set onesync on
+sv_enforceGameBuild 3258
+
+# oxmysql
+set mysql_connection_string "mysql://fivem:CHANGE_ME@127.0.0.1/fivem?charset=utf8mb4"
+
+# Default cfx resources (no spawnmanager / basic-gamemode: fr_core handles spawning)
+ensure sessionmanager
+ensure chat
+ensure hardcap
+
+# Stack, in dependency order
+ensure oxmysql
+ensure fr_data
+ensure fr_core
+ensure fr_ui
+ensure fr_freeroam
+ensure fr_garage
+ensure fr_gamemodes
+
+# Permissions: fr.admin = hub admin tab; fr.police = /impound seize
+add_ace group.admin fr.admin allow
+add_ace group.admin fr.police allow
+# add_principal identifier.license:YOUR_LICENSE group.admin
+# set fr_admin_ace "fr.admin"

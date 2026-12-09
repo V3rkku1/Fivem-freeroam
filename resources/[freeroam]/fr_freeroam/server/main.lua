@@ -1,0 +1,168 @@
+-- Freeroam world (bucket 0): spawns, loadouts, passive mode, free vehicles, time and weather.
+local Loadouts, PassiveAt, TeleportAt, FreeVeh, VehAt, Dead = {}, {}, {}, {}, {}, {}
+local WEAPONS, VEHICLES = {}, {}
+for _, w in ipairs(Config.Weapons) do WEAPONS[w.name] = w end
+for _, v in ipairs(Config.Vehicles) do VEHICLES[v.model] = v end
+
+local function inFreeroam(src) return FR.bucket(src) == 0 and not Player(src).state.garage end
+
+local function giveLoadout(src)
+    local list = {}
+    for _, name in ipairs(Loadouts[src] or Config.DefaultLoadout) do
+        if WEAPONS[name] then list[#list + 1] = WEAPONS[name] end
+    end
+    FR.giveWeapons(src, list, true)
+end
+
+AddEventHandler('fr:bus:playerReady', function(src, pid)
+    local row = MySQL.scalar.await('SELECT weapons FROM player_loadouts WHERE player_id = ?', { pid })
+    Loadouts[src] = row and json.decode(row) or Config.DefaultLoadout
+    Dead[src] = true -- first spawn is free
+    TriggerClientEvent('fr_freeroam:pickSpawn', src, true)
+end)
+
+AddEventHandler('playerDropped', function()
+    local src = source
+    FR.deleteEntity(FreeVeh[src])
+    Loadouts[src], PassiveAt[src], TeleportAt[src], FreeVeh[src], VehAt[src], Dead[src] = nil, nil, nil, nil, nil, nil
+end)
+
+-- Spawning ------------------------------------------------------------------------------------
+FR.callback('freeroam:spawn', function(src, index)
+    local s = Config.Spawns[FR.int(index, 1, #Config.Spawns) or 0]
+    if not s or not inFreeroam(src) then return nil end
+    if not Dead[src] then
+        local left = Config.TeleportCooldown - (os.time() - (TeleportAt[src] or 0))
+        if left > 0 or FE.isIn(src) then
+            FR.notify(src, Config.Strings.teleportCooldown:format(math.max(left, 0)), 'error')
+            return nil
+        end
+    end
+    Dead[src], TeleportAt[src] = nil, os.time()
+    return s.coords
+end, 2)
+
+-- Called by any client resource after it respawned the player into freeroam.
+FR.callback('freeroam:spawned', function(src)
+    if inFreeroam(src) then giveLoadout(src) end
+    return true
+end, 1)
+
+AddEventHandler('fr:bus:playerDied', function(src, killer)
+    if FR.bucket(src) ~= 0 then return end
+    Dead[src] = true
+    FE.onDeath(src, killer)
+    if killer then
+        local feed = { killer = exports.fr_core:getName(killer), victim = exports.fr_core:getName(src) }
+        for _, id in ipairs(GetPlayers()) do
+            if GetPlayerRoutingBucket(id) == 0 then FR.push(tonumber(id), 'kill', feed) end
+        end
+    end
+    TriggerClientEvent('fr_freeroam:dead', src)
+end)
+
+-- Loadouts -------------------------------------------------------------------------------------
+FR.callback('freeroam:state', function(src)
+    local weapons, vehicles = {}, {}
+    for _, w in ipairs(Config.Weapons) do weapons[#weapons + 1] = { name = w.name, label = w.label } end
+    for _, v in ipairs(Config.Vehicles) do vehicles[#vehicles + 1] = { model = v.model, label = v.label } end
+    return {
+        passive = Player(src).state.passive == true,
+        cooldown = math.max(0, Config.Passive.cooldown - (os.time() - (PassiveAt[src] or 0))),
+        event = FE.view(src),
+        weapons = weapons,
+        loadout = Loadouts[src] or Config.DefaultLoadout,
+        max = Config.MaxLoadout,
+        vehicles = vehicles,
+    }
+end, 2)
+
+FR.callback('freeroam:loadout:set', function(src, data)
+    if type(data) ~= 'table' or type(data.weapons) ~= 'table' or #data.weapons > Config.MaxLoadout then return false end
+    local list, seen = {}, {}
+    for _, name in ipairs(data.weapons) do
+        if not WEAPONS[name] or seen[name] then return false end
+        seen[name] = true
+        list[#list + 1] = name
+    end
+    Loadouts[src] = list
+    MySQL.insert('INSERT INTO player_loadouts (player_id, weapons) VALUES (?, ?) ON DUPLICATE KEY UPDATE weapons = VALUES(weapons)',
+        { exports.fr_core:getPlayerId(src), json.encode(list) })
+    if inFreeroam(src) then giveLoadout(src) end
+    FR.notify(src, Config.Strings.loadoutSaved, 'success')
+    return true
+end, 0.5)
+
+-- Passive mode: server-side damage cancel + client ghosting ---------------------------------------
+FR.callback('freeroam:passive', function(src, data)
+    local on = type(data) == 'table' and data.on == true
+    if not inFreeroam(src) then return false end
+    local left = Config.Passive.cooldown - (os.time() - (PassiveAt[src] or 0))
+    if left > 0 then FR.notify(src, Config.Strings.passiveCooldown:format(left), 'error') return false end
+    if on and FE.isIn(src) then FR.notify(src, Config.Strings.passiveEvent, 'error') return false end
+    PassiveAt[src] = os.time()
+    Player(src).state:set('passive', on, true)
+    FR.notify(src, on and Config.Strings.passiveOn or Config.Strings.passiveOff, 'info')
+    return true
+end, 1)
+
+AddEventHandler('weaponDamageEvent', function(sender, ev)
+    if Player(sender).state.passive then return CancelEvent() end
+    for _, id in ipairs(ev.hitGlobalIds or { ev.hitGlobalId }) do
+        local ent = NetworkGetEntityFromNetworkId(id)
+        if ent ~= 0 and GetEntityType(ent) == 1 and IsPedAPlayer(ent) and Player(NetworkGetEntityOwner(ent)).state.passive then
+            return CancelEvent()
+        end
+    end
+end)
+
+-- Free vehicles --------------------------------------------------------------------------------
+FR.callback('freeroam:vehicle', function(src, data)
+    local v = type(data) == 'table' and VEHICLES[data.model]
+    if not v or not inFreeroam(src) then return false end
+    local left = Config.VehicleCooldown - (os.time() - (VehAt[src] or 0))
+    if left > 0 then FR.notify(src, Config.Strings.vehicleCooldown:format(left), 'error') return false end
+    VehAt[src] = os.time()
+    FR.deleteEntity(FreeVeh[src])
+    local ped = GetPlayerPed(src)
+    local veh, net = FR.spawnVehicle(src, v.model, GetEntityCoords(ped), GetEntityHeading(ped), 0)
+    if not veh then return false end
+    FreeVeh[src] = veh
+    TriggerClientEvent('fr:warp', src, net)
+    return true
+end, 1)
+
+-- Time and weather -----------------------------------------------------------------------------
+GlobalState.weather = Config.Weather.start
+GlobalState.clock = { base = Config.Time.start * 60, at = os.time(), freeze = false, spm = Config.Time.secondsPerMinute }
+
+local function currentMinutes()
+    local c = GlobalState.clock
+    if c.freeze then return c.base end
+    return math.floor(c.base + (os.time() - c.at) / c.spm) % 1440
+end
+
+CreateThread(function()
+    while true do
+        Wait(Config.Weather.cycleMinutes * 60000)
+        local list = Config.Weather.cycle
+        GlobalState.weather = list[math.random(#list)]
+    end
+end)
+
+FR.callback('admin:worldState', function(src)
+    if not FR.isAdmin(src) then return nil end
+    return { weathers = Config.Weather.types, weather = GlobalState.weather, hour = currentMinutes() // 60, freeze = GlobalState.clock.freeze }
+end, 2)
+
+FR.callback('admin:world', function(src, data)
+    if not FR.isAdmin(src) or type(data) ~= 'table' then return false end
+    for _, w in ipairs(Config.Weather.types) do
+        if w == data.weather then GlobalState.weather = w end
+    end
+    local hour = FR.int(data.hour, 0, 23)
+    GlobalState.clock = { base = hour and hour * 60 or currentMinutes(), at = os.time(), freeze = data.freeze == true, spm = Config.Time.secondsPerMinute }
+    return true
+end, 2)
+
+exports('giveLoadout', giveLoadout)
