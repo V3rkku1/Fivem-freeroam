@@ -220,3 +220,46 @@ on('heal', function(_, cb)
     SetPedArmour(ped, 100)
     cb(true)
 end)
+
+-- Chat commands (same permissions as the M menu). Admin money/XP commands live in fr_core.
+local function nui(name, data) TriggerEvent('fr_ui:nui:freeroam:' .. name, data or {}, function() end) end
+local function inFR() return LocalPlayer.state.bucket == 0 and not LocalPlayer.state.garage end
+local COMMANDS = {
+    { 'tpm', 'Teleport to your map waypoint', {}, 'teleport', function() nui('tpWaypoint') end },
+    { 'tp', 'Teleport to a player or coordinates', { { name = 'id | x y z' } }, 'teleport', function(a)
+        if #a >= 3 then teleport(tonumber(a[1]) or 0.0, tonumber(a[2]) or 0.0, tonumber(a[3]), false)
+        elseif tonumber(a[1]) then
+            local c = FR.await('freeroam:playerCoords', math.tointeger(tonumber(a[1])))
+            if c then teleport(c.x, c.y, c.z + 1.0, false) else FR.notify(S.notFound, 'error') end
+        else FR.notify(S.usage:format('/tp <id> | /tp <x> <y> <z>'), 'error') end
+    end },
+    { 'car', 'Spawn a vehicle by model name', { { name = 'model', help = 'e.g. adder' } }, 'spawner', function(a)
+        if a[1] then nui('spawnModel', { text = a[1] }) else FR.notify(S.usage:format('/car <model>'), 'error') end
+    end },
+    { 'dv', 'Delete your spawned vehicle', {}, 'vehicle', function() FR.await('freeroam:deleteVeh') end },
+    { 'fix', 'Repair your vehicle', {}, 'vehicle', function()
+        if GetVehiclePedIsIn(PlayerPedId(), false) == 0 then return FR.notify(S.notInVehicle, 'error') end
+        nui('vehtool', { action = 'repair' })
+    end },
+    { 'noclip', 'Toggle noclip', {}, 'noclip', function() setNoclip(not noclip) end },
+    { 'heal', 'Restore health and armor', {}, 'player', function() nui('heal') end },
+    { 'god', 'Toggle god mode', {}, 'player', function() nui('god', { on = not god }) end },
+}
+for _, c in ipairs(COMMANDS) do
+    local name, _, _, perm, fn = table.unpack(c)
+    RegisterCommand(name, function(_, args)
+        CreateThread(function()
+            if not perms[perm] or not inFR() then return FR.notify(S.noPerm, 'error') end
+            fn(args)
+        end)
+    end, false)
+end
+
+-- Chat suggestions; re-sent if chat restarts.
+local function suggest()
+    for _, c in ipairs(COMMANDS) do TriggerEvent('chat:addSuggestion', '/' .. c[1], c[2], c[3]) end
+    TriggerEvent('chat:addSuggestion', '/money', 'Admin: give money', { { name = 'amount' }, { name = 'id', help = 'optional, default you' } })
+    TriggerEvent('chat:addSuggestion', '/xp', 'Admin: give XP', { { name = 'amount' }, { name = 'id', help = 'optional, default you' } })
+end
+CreateThread(function() Wait(2000) suggest() end)
+AddEventHandler('onClientResourceStart', function(res) if res == 'chat' then suggest() end end)

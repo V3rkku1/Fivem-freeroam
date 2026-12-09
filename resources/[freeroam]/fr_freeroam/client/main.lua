@@ -53,9 +53,66 @@ local function pickSpawn(required)
 end
 RegisterNetEvent('fr_freeroam:pickSpawn', pickSpawn)
 
-RegisterNetEvent('fr_freeroam:dead', function()
-    Wait(Config.RespawnDelay)
-    if IsEntityDead(PlayerPedId()) and LocalPlayer.state.bucket == 0 then pickSpawn(true) end
+-- Death: WASTED shard, then respawn on a street near the death point (or the picker).
+local R = Config.Respawn
+
+local function wasted(killer)
+    local sf = RequestScaleformMovie('MP_BIG_MESSAGE_FREEMODE')
+    FR.waitFor(function() return HasScaleformMovieLoaded(sf) end, 1000)
+    BeginScaleformMovieMethod(sf, 'SHOW_SHARD_WASTED_MP_MESSAGE')
+    ScaleformMovieMethodAddParamTextureNameString('~r~' .. S.wasted)
+    ScaleformMovieMethodAddParamTextureNameString(killer and S.killedBy:format(killer) or '')
+    EndScaleformMovieMethod()
+    AnimpostfxPlay('DeathFailMPIn', 0, true)
+    PlaySoundFrontend(-1, 'Bed', 'WastedSounds', true)
+    local untilAt, pick = GetGameTimer() + Config.RespawnDelay, R.mode ~= 'near'
+    while GetGameTimer() < untilAt do
+        DrawScaleformMovieFullscreen(sf, 255, 255, 255, 255, 0)
+        if R.mode == 'near' then
+            FR.help(S.pickHint)
+            if IsControlJustPressed(0, 22) then pick = true end
+        end
+        Wait(0)
+    end
+    AnimpostfxStop('DeathFailMPIn')
+    SetScaleformMovieAsNoLongerNeeded(sf)
+    return pick
+end
+
+local function nearPoint(from)
+    for _ = 1, 15 do
+        local a, d = math.random() * 2.0 * math.pi, R.minDist + math.random() * (R.maxDist - R.minDist)
+        local ok, node, heading = GetClosestVehicleNodeWithHeading(from.x + math.cos(a) * d, from.y + math.sin(a) * d, from.z, 1, 3.0, 0)
+        if ok then
+            local safe, c = GetSafeCoordForPed(node.x, node.y, node.z + 1.0, true, 16)
+            local p = safe and c or node
+            if #(p - from) <= R.maxDist + 40.0 then return { x = p.x, y = p.y, z = p.z + 1.0, w = heading } end
+        end
+    end
+end
+
+local function protect()
+    CreateThread(function()
+        local ped, untilAt = PlayerPedId(), GetGameTimer() + R.protect
+        SetEntityInvincible(ped, true)
+        while GetGameTimer() < untilAt and not IsPedShooting(ped) do
+            SetEntityAlpha(ped, (GetGameTimer() // 150) % 2 == 0 and 120 or 255, false)
+            Wait(0)
+        end
+        ResetEntityAlpha(ped)
+        SetEntityInvincible(ped, false)
+    end)
+end
+
+RegisterNetEvent('fr_freeroam:dead', function(killer)
+    local from = GetEntityCoords(PlayerPedId())
+    local pick = wasted(killer)
+    if not IsEntityDead(PlayerPedId()) or LocalPlayer.state.bucket ~= 0 then return end
+    local c = not pick and nearPoint(from)
+    if not c or not FR.await('freeroam:respawnNear', c) then return pickSpawn(true) end
+    exports.fr_core:spawn(c)
+    FR.await('freeroam:spawned')
+    protect()
 end)
 
 AddEventHandler('fr_ui:nui:freeroam:openSpawn', function(_, cb) pickSpawn(IsEntityDead(PlayerPedId())); cb(true) end)

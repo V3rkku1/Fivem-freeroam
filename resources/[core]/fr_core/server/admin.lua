@@ -84,3 +84,19 @@ FR.callback('core:leaderboards', function()
     for _, b in ipairs(Config.Leaderboards.boards) do out[#out + 1] = cache[b.id] end
     return out
 end, 1)
+
+-- Admin chat/console commands: /money <amount> [id], /xp <amount> [id]. Without id: yourself.
+local function giveCmd(name, give, msg)
+    RegisterCommand(name, function(src, args)
+        if src ~= 0 and not FR.isAdmin(src) then return end
+        local amount = math.tointeger(tonumber(args[1] or ''))
+        local target = math.tointeger(tonumber(args[2] or '')) or src
+        if not amount or amount <= 0 or amount > 100000000 or target == 0 or not GetPlayerName(target) then
+            if src ~= 0 then FR.notify(src, ('/%s <amount> [id]'):format(name), 'error') else print(('usage: %s <amount> <id>'):format(name)) end
+            return
+        end
+        if give(target, amount) then FR.notify(target, msg:format(amount), 'success') end
+    end, false)
+end
+giveCmd('money', function(t, n) return exports.fr_core:addMoney(t, n) end, Config.Strings.moneyGiven)
+giveCmd('xp', function(t, n) return exports.fr_core:addXP(t, n) end, Config.Strings.xpGiven)

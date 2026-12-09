@@ -12,7 +12,10 @@ Config.Spawns = {
     { name = 'Paleto Bay',      desc = 'North',          coords = vector4(-275.0, 6225.0, 31.5, 45.0) },
     { name = 'Mount Chiliad',   desc = 'Summit',         coords = vector4(501.0, 5604.0, 797.9, 180.0) },
 }
-Config.RespawnDelay = 3000     -- ms before the picker opens after death
+Config.RespawnDelay = 3000     -- ms of the WASTED screen before respawning
+-- GTA Online style: respawn on a street near where you died. Space on the WASTED screen opens the spawn picker instead.
+-- mode = 'near' or 'picker'. protect = ms of spawn protection (ends early when you shoot).
+Config.Respawn = { mode = 'near', minDist = 60.0, maxDist = 180.0, protect = 3000 }
 Config.TeleportCooldown = 60   -- s between voluntary spawn changes while alive
 
 -- Weapons players can put in their saved loadout. rank = level needed to unlock it.
@@ -180,5 +183,7 @@ Config.Strings = {
     menuPlayer = 'Player options', menuGod = 'God mode', menuInvisible = 'Invisible', menuHeal = 'Heal and armor',
     noWaypoint = 'Set a waypoint first.', badModel = 'Unknown vehicle model.', blockedModel = 'That vehicle is not allowed.',
     noPlayers = 'No other players',
+    wasted = 'WASTED', killedBy = 'Killed by %s', pickHint = 'Press ~INPUT_JUMP~ to choose a spawn point',
+    noPerm = 'You are not allowed to use that.', usage = 'Usage: %s', notFound = 'Player not found.', notInVehicle = 'You are not in a vehicle.',
     on = 'On', off = 'Off',
 }

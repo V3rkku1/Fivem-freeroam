@@ -50,6 +50,10 @@ Everything a player sees or earns is set in each resource's `config.lua`: string
 
 All keys are rebindable in GTA settings → Key Bindings → FiveM.
 
+Chat commands: `/tpm`, `/tp <id>` or `/tp <x> <y> <z>`, `/car <model>`, `/dv`, `/fix`, `/noclip`, `/heal`, `/god` (same permissions as the M menu), and for admins `/money <amount> [id]`, `/xp <amount> [id]` (also from the server console with an id).
+
+Death in freeroam shows WASTED, then respawns you on a street near where you died with brief spawn protection. Press Space on the WASTED screen for the spawn picker instead (`Config.Respawn` in `fr_freeroam`).
+
 Who gets which M menu feature is set in `Config.MenuPerms` (`[freeroam]/fr_freeroam/config.lua`): `true` for everyone, an ace such as `'fr.admin'`, or `false`. Teleport, noclip and player options default to admins. Weaponized vehicles are blocked in `Config.Spawner.blacklist`.
 
 ## Architecture

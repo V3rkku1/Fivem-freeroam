@@ -1,5 +1,5 @@
 -- Freeroam world (bucket 0): spawns, loadouts, passive mode, free vehicles, time and weather.
-local Loadouts, PassiveAt, TeleportAt, FreeVeh, VehAt, Dead = {}, {}, {}, {}, {}, {}
+local Loadouts, PassiveAt, TeleportAt, FreeVeh, VehAt, Dead, DiedAt = {}, {}, {}, {}, {}, {}, {}
 local WEAPONS, VEHICLES = {}, {}
 for _, w in ipairs(Config.Weapons) do WEAPONS[w.name] = w end
 for _, v in ipairs(Config.Vehicles) do VEHICLES[v.model] = v end
@@ -39,7 +39,7 @@ end)
 AddEventHandler('playerDropped', function()
     local src = source
     FR.deleteEntity(FreeVeh[src])
-    Loadouts[src], PassiveAt[src], TeleportAt[src], FreeVeh[src], VehAt[src], Dead[src] = nil, nil, nil, nil, nil, nil
+    Loadouts[src], PassiveAt[src], TeleportAt[src], FreeVeh[src], VehAt[src], Dead[src], DiedAt[src] = nil, nil, nil, nil, nil, nil, nil
 end)
 
 -- Spawning ------------------------------------------------------------------------------------
@@ -64,6 +64,16 @@ FR.callback('freeroam:spawn', function(src, data)
     return s.coords
 end, 2)
 
+-- GTA Online style respawn: the client picks a street node near where it died; only distance is checked here.
+FR.callback('freeroam:respawnNear', function(src, c)
+    local at = DiedAt[src]
+    if not Dead[src] or not at or not inFreeroam(src) or type(c) ~= 'table' then return false end
+    if type(c.x) ~= 'number' or type(c.y) ~= 'number' or type(c.z) ~= 'number' then return false end
+    if #(vector3(c.x, c.y, c.z) - at) > Config.Respawn.maxDist + 60.0 then return false end
+    Dead[src], DiedAt[src] = nil, nil
+    return true
+end, 1)
+
 -- Called by any client resource after it respawned the player into freeroam.
 FR.callback('freeroam:spawned', function(src)
     if inFreeroam(src) then giveLoadout(src) end
@@ -72,7 +82,7 @@ end, 1)
 
 AddEventHandler('fr:bus:playerDied', function(src, killer)
     if FR.bucket(src) ~= 0 then return end
-    Dead[src] = true
+    Dead[src], DiedAt[src] = true, FR.coords(src)
     FE.onDeath(src, killer)
     if killer then
         local feed = { killer = exports.fr_core:getName(killer), victim = exports.fr_core:getName(src) }
@@ -80,7 +90,7 @@ AddEventHandler('fr:bus:playerDied', function(src, killer)
             if GetPlayerRoutingBucket(id) == 0 then FR.push(tonumber(id), 'kill', feed) end
         end
     end
-    TriggerClientEvent('fr_freeroam:dead', src)
+    TriggerClientEvent('fr_freeroam:dead', src, killer and killer ~= src and exports.fr_core:getName(killer) or nil)
 end)
 
 -- Loadouts -------------------------------------------------------------------------------------
