@@ -52,6 +52,8 @@ FR.callback('house:list', function(src)
     for _, h in ipairs(Config.Houses) do
         list[#list + 1] = { id = h.id, label = h.label, area = h.area, tierLabel = Config.Interiors[h.interior].label,
             price = h.price, sell = math.floor(h.price * Config.SellBack), rank = h.rank or 1, hue = h.hue, owned = mine[h.id] == true,
+            kind = kind(h), garage = h.garage ~= nil, heist = Config.Interiors[h.interior].heist == true,
+            income = (h.biz or h.office and Config.Office or {}).income, interval = (h.biz or h.office and Config.Office or {}).interval,
             office = h.office == true, full = h.biz == nil and countKind(mine, kind(h)) >= (h.office and Config.MaxOffices or Config.MaxHouses) }
     end
     return { list = list, count = countKind(mine, 'apt'), max = Config.MaxHouses }

@@ -203,16 +203,21 @@ const Tabs = {
             const d = await call('house:list');
             if (!d) return `<h1>${t('apartments')}</h1>${tabs}<p class="muted">${t('housingOff')}</p>`;
             const lvl = S.profile?.level || 1;
-            return `<h1>${t('apartments')}</h1>${tabs}<p class="muted" style="margin-bottom:1rem">${t('apartmentsDesc', d.count, d.max)}</p><div class="hgrid stagger">${d.list.sort((a, b) => b.owned - a.owned).map((h, i) => `
-                <div class="hcard ${h.owned ? 'mine' : ''}" style="--i:${i};--hue:${h.hue || 210}">
-                    <div class="hcover"><span>${esc(h.tierLabel)}</span>${h.owned ? `<span class="tag stored">${t('owned')}</span>` : ''}</div>
-                    <div class="body"><h3>${esc(h.label)}</h3><div class="muted small">${esc(h.area)}</div>
-                    <div class="row spread" style="margin-top:.75rem"><b class="money">${money(h.price)}</b>
-                    ${h.owned
-                        ? `<div class="row"><button data-act="gpsHouse" data-id="${esc(h.id)}">${t('gps')}</button><button class="btn danger" data-act="sellHouse" data-id="${esc(h.id)}" data-price="${h.sell}">${t('sell')}</button></div>`
-                        : h.rank > lvl ? `<span class="tag">🔒 ${t('rank')} ${h.rank}</span>`
-                        : `<div class="row"><button data-act="gpsHouse" data-id="${esc(h.id)}">${t('gps')}</button><button class="btn primary" data-act="buyHouse" data-id="${esc(h.id)}" data-price="${h.price}" ${h.full ? 'disabled' : ''}>${t('buy')}</button></div>`}</div></div>
-                </div>`).join('')}</div>`;
+            const icon = { apt: '🏠', office: '🏢', biz: '💰' };
+            const perks = h => [h.garage && t('perkGarage'), h.heist && t('perkHeist'), h.income && t('perkIncome', money(h.income), Math.round(h.interval / 60)), t('perkSpawn')].filter(Boolean);
+            const card = (h, i) => `<div class="hcard ${h.owned ? 'mine' : ''}" style="--i:${i};--hue:${h.hue || 210}">
+                <div class="hcover"><span>${icon[h.kind] || '🏠'} ${esc(h.tierLabel)}</span>${h.owned ? `<span class="tag stored">${t('owned')}</span>` : h.rank > lvl ? `<span class="tag">🔒 ${t('rank')} ${h.rank}</span>` : ''}</div>
+                <div class="body"><h3>${esc(h.label)}</h3><div class="muted small">📍 ${esc(h.area)}</div>
+                <ul class="perks">${perks(h).map(p => `<li>${esc(p)}</li>`).join('')}</ul>
+                <div class="row spread"><b class="money">${h.owned ? '' : money(h.price)}</b><div class="row">
+                    <button data-act="gpsHouse" data-id="${esc(h.id)}">${t('gps')}</button>
+                    ${h.owned ? `<button class="btn danger" data-act="sellHouse" data-id="${esc(h.id)}" data-price="${h.sell}">${t('sell')}</button>`
+                    : h.rank > lvl ? '' : `<button class="btn primary" data-act="buyHouse" data-id="${esc(h.id)}" data-price="${h.price}" ${h.full ? 'disabled' : ''}>${h.full ? t('limitReached') : t('buy')}</button>`}
+                </div></div></div></div>`;
+            const groups = [['mine', t('myProperties'), d.list.filter(h => h.owned)]].concat(
+                ['apt', 'office', 'biz'].map(k => [k, t('kind_' + k), d.list.filter(h => !h.owned && h.kind === k)]));
+            return `<h1>${t('apartments')}</h1>${tabs}<p class="muted" style="margin-bottom:1rem">${t('apartmentsDesc', d.count, d.max)}</p>
+                ${groups.filter(g => g[2].length).map(([, label, list]) => `<h4>${label}</h4><div class="hgrid stagger" style="margin-bottom:1.5rem">${list.map(card).join('')}</div>`).join('')}`;
         }
         if (S.gsub === 'properties') {
             const d = await call('garage:properties');
