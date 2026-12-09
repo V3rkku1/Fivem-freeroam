@@ -467,6 +467,7 @@ const Menu = {
         $('#menu-panel').innerHTML = `<div class="menu-head row spread"><h3>${esc(m.title)}</h3><span class="muted small">${m.items.length ? m.sel + 1 : 0}/${m.items.length}</span></div>
             <div class="menu-items">${m.items.map((x, i) => `<div class="item ${i === m.sel ? 'sel' : ''} ${x.call || x.local || x.items ? '' : 'off'}" data-i="${i}"><span>${esc(x.label)}</span>${right(x)}</div>`).join('')}</div>
             <div class="menu-desc">${esc(it?.desc || '')}</div>`;
+        $('#menu-panel').classList.toggle('phone', !!this.stack[0].phone);
         const sel = $('#menu-panel .item.sel');
         sel?.scrollIntoView({ block: 'nearest' });
         sel?.querySelector('input')?.focus();

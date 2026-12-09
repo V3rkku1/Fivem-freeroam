@@ -58,6 +58,44 @@ Config.Holdup = { time = 20, min = 2000, max = 6000, cooldown = 900, radius = 12
 Config.Bounty = { amounts = { 2000, 5000, 9000 }, duration = 900, cooldown = 300 }
 Config.Mugger = { fee = 1000, max = 10000, cooldown = 300, timeout = 120 }
 
+-- Wanted levels: crimes (holdups) give stars and the game's police chase you. Lester (phone) clears them.
+Config.Cops = { enabled = true, lesterFee = 2500 }
+Config.Merryweather = { ammoFee = 1500 }
+
+-- Crate drops: a crate lands at a random point; first player to grab it gets the reward.
+Config.Crates = {
+    first = 600, every = 1500, timeout = 900, cash = { 5000, 15000 }, xp = 1000,
+    points = {
+        vector3(1720.0, 3260.0, 41.1), vector3(2340.0, 3140.0, 48.2), vector3(1200.0, -1290.0, 35.2), vector3(-470.0, -1720.0, 18.7),
+        vector3(2950.0, 4620.0, 48.5), vector3(-1600.0, 5200.0, 4.0), vector3(-2200.0, 4250.0, 46.0), vector3(150.0, 6550.0, 31.7),
+        vector3(-1100.0, -1600.0, 4.4), vector3(1010.0, -2350.0, 30.5), vector3(2500.0, -400.0, 92.9), vector3(-1300.0, 2550.0, 18.0),
+    },
+}
+
+-- Simeon car exports: deliver the requested model (a street car, not a spawned or personal one) to the docks.
+Config.Simeon = {
+    dropoff = vector3(1204.0, -3116.0, 5.5), every = 1800,
+    cars = {
+        { model = 'tailgater', label = 'Obey Tailgater', reward = 6000 }, { model = 'oracle', label = 'Ubermacht Oracle', reward = 7000 },
+        { model = 'felon', label = 'Lampadati Felon', reward = 7500 }, { model = 'jackal', label = 'Ocelot Jackal', reward = 7000 },
+        { model = 'dominator', label = 'Vapid Dominator', reward = 8000 }, { model = 'baller', label = 'Gallivanter Baller', reward = 8500 },
+        { model = 'cavalcade', label = 'Albany Cavalcade', reward = 6500 }, { model = 'buffalo', label = 'Bravado Buffalo', reward = 7500 },
+        { model = 'sentinel', label = 'Ubermacht Sentinel', reward = 6500 }, { model = 'schafter2', label = 'Benefactor Schafter', reward = 8000 },
+    },
+}
+
+-- Gang attacks: walk into a hideout and armed gang members spawn; clear them all for the reward.
+Config.GangAttacks = {
+    cooldown = 1200, peds = 8, radius = 45.0, timeout = 300, cash = 8000, xp = 1500,
+    models = { 'g_m_y_ballaorig_01', 'g_m_y_famca_01', 'g_m_y_mexgoon_02', 'g_m_y_lost_01' },
+    weapons = { 'WEAPON_PISTOL', 'WEAPON_MICROSMG', 'WEAPON_PUMPSHOTGUN' },
+    points = {
+        { label = 'Grove Street', c = vector3(105.0, -1940.0, 20.8) }, { label = 'Rancho', c = vector3(470.0, -1580.0, 29.3) },
+        { label = 'Stab City', c = vector3(70.0, 3700.0, 39.8) }, { label = 'El Burro Heights', c = vector3(1380.0, -1530.0, 56.4) },
+        { label = 'Paleto Forest', c = vector3(-575.0, 5330.0, 70.2) },
+    },
+}
+
 Config.Strings = {
     open = 'Press ~INPUT_CONTEXT~ to shop at %s', atm = 'Press ~INPUT_CONTEXT~ to use the ATM',
     atmTitle = 'Maze Bank ATM', balance = 'Balance', cash = 'Cash', bank = 'Bank',
@@ -77,4 +115,14 @@ Config.Strings = {
     muggerSent = 'The mugger is on the way to %s.', muggerComing = 'Someone sent a mugger after you!', mugged = 'You were mugged and lost $%s.',
     muggerDone = 'The mugger took $%s from %s.', muggerFailed = 'The mugger failed.', cooldown = 'Available again in %ss.',
     bountyBlip = 'Bounty target', muggerBlip = 'Mugger',
+    phone = 'iFruit', contacts = 'Contacts', mechanic = 'Mechanic', lester = 'Lester', lesterDesc = 'Lose your wanted level ($%s).',
+    merry = 'Merryweather', merryDesc = 'Ammo drop: refill your loadout ($%s).', mors = 'Mors Mutual Insurance', simeon = 'Simeon',
+    mazeBank = 'Maze Bank', jobs = 'Quick job', daily = 'Daily objectives', settings = 'Settings',
+    lesterDone = 'Lester: "Done. The cops lost interest."', notWanted = 'You are not wanted.', ammoDropped = 'Merryweather dropped ammo.',
+    crate = 'Crate drop', crateLanded = 'A crate drop has landed! First one there gets it.', cratePick = 'Press ~INPUT_CONTEXT~ to open the crate',
+    crateTaken = '%s grabbed the crate.', crateGot = 'Crate: $%s cash',
+    simeonWants = 'Simeon wants a %s. Bring one to the docks ($%s).', simeonNone = 'Simeon has no request right now.',
+    simeonDeliver = 'Press ~INPUT_CONTEXT~ to deliver the car to Simeon', simeonWrong = 'Simeon: "That is not what I asked for."',
+    simeonDone = 'Simeon paid $%s for the %s.', simeonBlip = 'Simeon export',
+    gang = 'Gang attack', gangStart = 'Gang attack at %s! Clear the area.', gangDone = 'Gang attack cleared: $%s', gangBlip = 'Gang hideout',
 }

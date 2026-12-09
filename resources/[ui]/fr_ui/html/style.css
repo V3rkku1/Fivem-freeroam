@@ -257,6 +257,13 @@ tr.me td { color: var(--accent); }
 .item .right { color: var(--muted); font-size: .85rem; }
 .menu-desc { padding: calc(var(--s) * 1.5) calc(var(--s) * 2.5); border-top: 1px solid var(--line); color: var(--muted); font-size: .85rem; min-height: 3rem; }
 
+/* iFruit phone: the menu in a phone frame, bottom right */
+.menu-panel.phone { left: auto; top: auto; right: 6vh; bottom: 5vh; width: 21rem; height: 36rem; max-height: none; border-radius: 2.4rem;
+    border: .55rem solid #0b0b0d; background: linear-gradient(160deg, #1d3160, #0b1222 70%); box-shadow: 0 2rem 4rem rgba(0, 0, 0, .6); }
+.menu-panel.phone .menu-head { justify-content: center; gap: .5rem; padding-top: 1.6rem; background: none; border-bottom: 0; }
+.menu-panel.phone .menu-items { flex: 1; }
+.menu-panel.phone .menu-desc { border-top: 0; }
+
 /* Menu row types: checkbox, ‹ list ›, text input */
 .item.off { opacity: .5; }
 .check { width: 1rem; height: 1rem; border: 2px solid var(--muted); border-radius: .3rem; display: grid; place-items: center; transition: background .15s, border-color .15s; }

@@ -174,6 +174,7 @@ FR.callback('freeroam:vehicle', function(src, data)
     local veh, net = FR.spawnVehicle(src, model, GetEntityCoords(ped), GetEntityHeading(ped), 0)
     if not veh then return false end
     FreeVeh[src] = veh
+    Entity(veh).state:set('fr:spawned', true, false)   -- not sellable to Simeon (fr_world)
     TriggerClientEvent('fr:warp', src, net)
     return true
 end, 1)
