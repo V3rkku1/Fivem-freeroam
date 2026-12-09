@@ -33,6 +33,8 @@ Do **not** run `spawnmanager` or `basic-gamemode`: `fr_core` owns spawning.
 | `[freeroam]` | `fr_freeroam` | Spawn picker, loadouts, passive mode, interaction menu (M), emotes, weather/clock, freeroam events. |
 | `[garage]` | `fr_garage` | Properties, garages and interiors, personal vehicles, mechanic, insurance, impound, dealer, mod shop. |
 | `[housing]` | `fr_housing` | Apartments and executive offices (Dynasty 8 in the hub), private interiors, bundled garages, office safe income. |
+| `[world]` | `fr_world` | Stores, ATMs, inventory, holdups, wanted/cops, phone, crate drops, gang attacks, Simeon, bounties, mugger, contact missions, CEO/VIP work, special cargo, heist lite. |
+| `[ui]` | `fr_loading` | Loading screen. |
 | `[gamemodes]` | `fr_gamemodes` | Manager, matchmaking, parties, and modes: TDM, FFA, Racing, CTF, KOTH, LTS, Derby, Cops & Robbers, Vigilante, Hunted. |
 
 Everything a player sees or earns is set in each resource's `config.lua`: strings, prices, spawns, rewards, keys.
@@ -45,6 +47,9 @@ Everything a player sees or earns is set in each resource's `config.lua`: string
 | TAB | Scoreboard |
 | M | Interaction menu: vehicle spawner, vehicle options, teleport, noclip, player options |
 | F2 | Noclip (if allowed) |
+| Up arrow | Phone: contacts (missions, Lester, Merryweather, Simeon), Maze Bank, SecuroServ, services, dailies |
+| Z | Big map and cash/bank |
+| F11 | Voice range (pma-voice) |
 | E / G / H | Gamemode primary / secondary / tertiary action |
 | F5 | Start Vigilante (driver seat of a police car) |
 
@@ -148,6 +153,14 @@ Update: `cd fr-src && git pull --ff-only`, then restart the server (or `restart 
 
 Offices: Maze Bank West, Arcadius, Lombank West, Maze Bank Tower. Each comes with a 60-car office garage (3 floors × 20). The safe fills with `Config.Office.income` every `interval` seconds, up to `cap`.
 
+## Jobs and businesses
+
+- **Contact missions**: phone › Contacts › Gerald / Martin / Lester. Steps and pay in `Config.Contacts` (`[world]/fr_world/config.lua`).
+- **CEO**: own an office, then **M › SecuroServ › Register as a CEO**. Hire associates (they get `Config.Org.share` of every job), run VIP work (Headhunter, Sightseer). Org name shows on player tags.
+- **Special cargo** (CEO): SecuroServ › Special cargo. Source crates one at a time to your office (max `Config.Cargo.cap`), then sell them all in a van delivery.
+- **Heist**: own a high-end apartment, stilt house, Eclipse Towers or the yacht. Inside, **M › Apartment › Heist planning**: setups in order, then the finale (wanted stars, lose the cops).
+- **Businesses**: nightclub, bunker, MC clubhouse in Dynasty 8 (hub). Each has a safe with income (`biz` in `[housing]/fr_housing/config.lua`).
+
 ## Calibration (do this before going live)
 
 Coordinates were written without in-game testing and are approximate:
@@ -157,6 +170,9 @@ Coordinates were written without in-game testing and are approximate:
 - C&R banks, vaults and escape points
 - Hunted escape zones
 - Freeroam spawns
+- Stores, crate drops, gang hideouts, Simeon dropoff (`fr_world`)
+- Mission, VIP, cargo and heist points (`fr_world`)
+- Stilt house, Eclipse Towers, yacht, nightclub, bunker and clubhouse entrances and spots (`fr_housing`)
 
 Stand at each spot and run `/frpos`, which prints `vector4(x, y, z, h)` to F8. Paste the result into the matching `config.lua`.
 

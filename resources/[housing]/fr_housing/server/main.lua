@@ -22,9 +22,10 @@ local function loadOwned(src)
     return mine
 end
 
-local function countKind(mine, office)
+local function kind(h) return h.office and 'office' or h.biz and 'biz' or 'apt' end
+local function countKind(mine, k)
     local n = 0
-    for hid in pairs(mine or {}) do if (HOUSES[hid].office == true) == office then n = n + 1 end end
+    for hid in pairs(mine or {}) do if kind(HOUSES[hid]) == k then n = n + 1 end end
     return n
 end
 
@@ -51,9 +52,9 @@ FR.callback('house:list', function(src)
     for _, h in ipairs(Config.Houses) do
         list[#list + 1] = { id = h.id, label = h.label, area = h.area, tierLabel = Config.Interiors[h.interior].label,
             price = h.price, sell = math.floor(h.price * Config.SellBack), rank = h.rank or 1, hue = h.hue, owned = mine[h.id] == true,
-            office = h.office == true, full = countKind(mine, h.office == true) >= (h.office and Config.MaxOffices or Config.MaxHouses) }
+            office = h.office == true, full = h.biz == nil and countKind(mine, kind(h)) >= (h.office and Config.MaxOffices or Config.MaxHouses) }
     end
-    return { list = list, count = countKind(mine, false), max = Config.MaxHouses }
+    return { list = list, count = countKind(mine, 'apt'), max = Config.MaxHouses }
 end, 2)
 
 FR.callback('house:buy', function(src, d)
@@ -62,8 +63,8 @@ FR.callback('house:buy', function(src, d)
     if not h or not id then return false end
     local mine = Owned[src] or loadOwned(src)
     if mine[h.id] then FR.notify(src, S.alreadyOwn, 'error') return false end
-    if h.office and countKind(mine, true) >= Config.MaxOffices then FR.notify(src, S.maxOffices, 'error') return false end
-    if not h.office and countKind(mine, false) >= Config.MaxHouses then FR.notify(src, S.maxHouses, 'error') return false end
+    if h.office and countKind(mine, 'office') >= Config.MaxOffices then FR.notify(src, S.maxOffices, 'error') return false end
+    if kind(h) == 'apt' and countKind(mine, 'apt') >= Config.MaxHouses then FR.notify(src, S.maxHouses, 'error') return false end
     if level(src) < (h.rank or 1) then FR.notify(src, S.needRank:format(h.rank), 'error') return false end
     if not exports.fr_core:removeMoney(src, h.price) then FR.notify(src, S.noMoney, 'error') return false end
     MySQL.insert.await('INSERT INTO player_houses (player_id, house_id) VALUES (?, ?)', { id, h.id })
@@ -99,6 +100,13 @@ FR.callback('house:mine', function(src)
     end
     return list
 end, 2)
+
+-- Owned properties for other resources (fr_world: CEO needs an office). Plain data only.
+exports('owned', function(src)
+    local list = {}
+    for hid in pairs(Owned[src] or {}) do local h = HOUSES[hid] list[#list + 1] = { id = h.id, office = h.office == true, entrance = plain(h.entrance) } end
+    return list
+end)
 
 exports('entrance', function(src, id)
     local h = HOUSES[id]
@@ -141,11 +149,12 @@ FR.callback('house:enter', function(src, d)
     end
     inst.occ[src] = true
     exports.fr_core:setBucket(src, inst.bucket)
-    Player(src).state:set('house', { id = h.id, interior = h.interior }, true)
+    Player(src).state:set('house', { id = h.id, interior = h.interior, heist = Config.Interiors[h.interior].heist == true }, true)
     return { spot = plain(Config.Interiors[h.interior].spot) }
 end, 1)
 
 FR.callback('house:leave', function(src) return leave(src) end, 1)
+exports('leave', leave)
 
 local function current(src) local st = Player(src).state.house return st and HOUSES[st.id] end
 
@@ -156,16 +165,16 @@ FR.callback('house:toGarage', function(src)
     return exports.fr_garage:enterOwned(src, h.garage)
 end, 1)
 
--- Office safe: income accrues per interval since it was last emptied (or since purchase).
+-- Office/business safe: income accrues per interval since it was last emptied (or since purchase).
 local function safeAmount(src, h)
     local secs = MySQL.scalar.await('SELECT TIMESTAMPDIFF(SECOND, COALESCE(safe_at, purchased_at), NOW()) FROM player_houses WHERE player_id = ? AND house_id = ?', { pid(src), h.id }) or 0
-    local o = Config.Office
+    local o = h.biz or Config.Office
     return math.min(o.cap, (secs // o.interval) * o.income)
 end
 
 FR.callback('house:safe', function(src, d)
     local h = current(src)
-    if not h or not h.office then return false end
+    if not h or not (h.office or h.biz) then return false end
     local amount = safeAmount(src, h)
     if type(d) ~= 'table' or not d.collect then return amount end
     if amount <= 0 then FR.notify(src, S.safeEmpty, 'error') return false end

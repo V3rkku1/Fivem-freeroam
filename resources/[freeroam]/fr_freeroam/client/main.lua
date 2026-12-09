@@ -156,6 +156,7 @@ local function buildMenu()
         if GetResourceState('fr_world') == 'started' then
             items[#items + 1] = { label = S.menuInventory, desc = S.menuInventoryDesc, call = 'world:inventory' }
             items[#items + 1] = { label = S.menuServices, desc = S.menuServicesDesc, call = 'world:services' }
+            items[#items + 1] = { label = S.menuOrg, desc = S.menuOrgDesc, call = 'org:menu' }
         end
         for _, it in ipairs(MenuFeatures(perms)) do items[#items + 1] = it end
     end

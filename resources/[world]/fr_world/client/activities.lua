@@ -44,16 +44,22 @@ local function openPhone()
     CreateMobilePhone(0)
     PlaySoundFrontend(-1, 'Pull_Out', 'Phone_SoundSet_Default', true)
     local wanted = GetPlayerWantedLevel(PlayerId()) > 0
+    local quitRow = MissionRunning() and { label = S.mQuit, desc = S.mQuitDesc, ['local'] = 'mission:quit', close = true }
     TriggerEvent('fr_ui:open', 'menu', { title = S.phone, phone = true, items = {
+        quitRow or { label = S.jobs, ['local'] = 'freeroam:hubTab', data = { tab = 'gamemodes' }, close = true },
         { label = S.contacts, items = {
             { label = S.mechanic, ['local'] = 'garage:pvMenu' },
-            { label = S.lester, desc = S.lesterDesc:format(Config.Cops.lesterFee), call = 'world:lester', data = { wanted = wanted }, close = true },
+            { label = S.gerald, call = 'mission:list', data = { contact = 'gerald' } },
+            { label = S.martin, call = 'mission:list', data = { contact = 'martin' } },
+            { label = S.lester, items = {
+                { label = S.lesterDesc:format(Config.Cops.lesterFee), call = 'world:lester', data = { wanted = wanted }, close = true },
+                { label = S.jobs, call = 'mission:list', data = { contact = 'lester' } } } },
             { label = S.merry, desc = S.merryDesc:format(Config.Merryweather.ammoFee), call = 'world:ammoDrop', close = true },
             { label = S.simeon, call = 'world:simeonInfo' },
             { label = S.mors, ['local'] = 'freeroam:hubTab', data = { tab = 'garage' }, close = true },
         } },
         { label = S.mazeBank, call = 'world:bankApp' },
-        { label = S.jobs, ['local'] = 'freeroam:hubTab', data = { tab = 'gamemodes' }, close = true },
+        { label = S.org, call = 'org:menu' },
         { label = S.services, call = 'world:services' },
         { label = S.daily, call = 'daily:list' },
         { label = S.settings, ['local'] = 'freeroam:hubTab', data = { tab = 'settings' }, close = true },
@@ -110,18 +116,19 @@ AddEventHandler('fr_ui:nui:world:simeonGps', function(_, cb) SetNewWaypoint(Conf
 
 -- Gang attacks: entering a hideout asks the server; if we host, we spawn and arm the gang.
 local G = Config.GangAttacks
-local function runGang(i, g)
+-- Armed peds hostile to players, spread around c. Shared with client/missions.lua.
+function SpawnHostiles(c, count, spread)
     local peds = {}
     local rel = joaat('FR_GANG')
     AddRelationshipGroup('FR_GANG')
     SetRelationshipBetweenGroups(5, rel, joaat('PLAYER'))
     SetRelationshipBetweenGroups(5, joaat('PLAYER'), rel)
-    for n = 1, G.peds do
+    for n = 1, count do
         local hash = FR.loadModel(G.models[math.random(#G.models)])
-        local a = n / G.peds * 2.0 * math.pi
-        local x, y = g.c.x + math.cos(a) * 18.0, g.c.y + math.sin(a) * 18.0
-        local _, z = GetGroundZFor_3dCoord(x, y, g.c.z + 30.0, false)
-        local ped = CreatePed(4, hash, x, y, (z ~= 0.0 and z or g.c.z) + 1.0, 0.0, true, true)
+        local a = n / count * 2.0 * math.pi
+        local x, y = c.x + math.cos(a) * spread, c.y + math.sin(a) * spread
+        local _, z = GetGroundZFor_3dCoord(x, y, c.z + 30.0, false)
+        local ped = CreatePed(4, hash, x, y, (z ~= 0.0 and z or c.z) + 1.0, 0.0, true, true)
         SetModelAsNoLongerNeeded(hash)
         SetPedRelationshipGroupHash(ped, rel)
         GiveWeaponToPed(ped, joaat(G.weapons[math.random(#G.weapons)]), 250, false, true)
@@ -134,6 +141,11 @@ local function runGang(i, g)
         SetBlipScale(b, 0.7)
         peds[#peds + 1] = ped
     end
+    return peds
+end
+
+local function runGang(i, g)
+    local peds = SpawnHostiles(g.c, G.peds, 18.0)
     local deadline = GetGameTimer() + G.timeout * 1000
     while GetGameTimer() < deadline do
         local alive = 0

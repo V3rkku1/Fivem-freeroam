@@ -96,6 +96,78 @@ Config.GangAttacks = {
     },
 }
 
+-- Missions --------------------------------------------------------------------------------------------
+-- One engine runs contact missions, VIP work, special cargo and heists. A mission is a list of steps:
+--   { t = 'go', c = vector3, label, veh = true (must be in the mission car) }
+--   { t = 'car', c = vector4, model, label }     spawn a car, get in
+--   { t = 'kill', c = vector3, n, label }        hostile armed peds around c
+--   { t = 'collect', c = vector3, label }        walk up to a package
+--   { t = 'hold', c = vector3, secs, stars, label }  stay near c for secs (stars = wanted level on start)
+--   { t = 'lose', label }                        lose the cops
+-- Coordinates are best guesses: calibrate with /frpos.
+Config.MissionTime = 900   -- seconds before any mission fails
+
+Config.Contacts = {
+    gerald = { label = 'Gerald', missions = {
+        { id = 'g_beach', label = 'Beach Party', desc = 'Break up a rival deal on Vespucci Beach.', rank = 1, cash = 15000, xp = 1000, steps = {
+            { t = 'kill', c = vector3(-1350.0, -1500.0, 4.4), n = 6, label = 'Take out the dealers' },
+            { t = 'go', c = vector3(106.0, -1940.0, 20.8), label = 'Report back to Grove Street' } } },
+        { id = 'g_corner', label = 'Corner Clean-up', desc = 'Clear a Davis corner, grab the stash.', rank = 3, cash = 18000, xp = 1200, steps = {
+            { t = 'kill', c = vector3(70.0, -1550.0, 29.4), n = 5, label = 'Clear the corner' },
+            { t = 'collect', c = vector3(75.0, -1545.0, 29.4), label = 'Grab the stash' },
+            { t = 'go', c = vector3(106.0, -1940.0, 20.8), label = 'Bring it to Grove Street' } } },
+    } },
+    martin = { label = 'Martin', missions = {
+        { id = 'm_wheels', label = 'Borrowed Wheels', desc = 'Take a SUV from Mirror Park to the ranch.', rank = 5, cash = 20000, xp = 1500, steps = {
+            { t = 'car', c = vector4(1100.0, -640.0, 56.8, 0.0), model = 'baller', label = 'Steal the Baller' },
+            { t = 'go', c = vector3(1395.0, 1130.0, 114.3), veh = true, label = 'Deliver it to the ranch' } } },
+        { id = 'm_collect', label = 'Collections', desc = 'A debtor in Cypress Flats does not want to pay.', rank = 8, cash = 25000, xp = 1800, steps = {
+            { t = 'kill', c = vector3(800.0, -2300.0, 29.4), n = 6, label = 'Deal with the debtor\'s crew' },
+            { t = 'collect', c = vector3(805.0, -2295.0, 29.4), label = 'Take the money' },
+            { t = 'go', c = vector3(1395.0, 1130.0, 114.3), label = 'Bring it to the ranch' } } },
+    } },
+    lester = { label = 'Lester', missions = {
+        { id = 'l_paper', label = 'Paper Trail', desc = 'Pick up a hard drive at the airport.', rank = 3, cash = 16000, xp = 1200, steps = {
+            { t = 'collect', c = vector3(-1034.6, -2733.6, 20.2), label = 'Pick up the hard drive' },
+            { t = 'go', c = vector3(1270.0, -1712.0, 54.7), label = 'Bring it to Lester' } } },
+        { id = 'l_signal', label = 'Hot Signal', desc = 'Hack a relay at Sandy airfield. The cops will come.', rank = 8, cash = 28000, xp = 2000, steps = {
+            { t = 'hold', c = vector3(1735.0, 3295.0, 41.2), secs = 45, stars = 2, label = 'Hack the relay' },
+            { t = 'lose', label = 'Lose the cops' } } },
+    } },
+}
+
+-- CEO organization (SecuroServ). Register in your office; associates get share * the job pay.
+Config.Org = { maxMembers = 3, share = 0.3, vipCooldown = 300 }
+Config.VIP = {
+    headhunter = { label = 'Headhunter', desc = 'Assassinate 3 targets.', cash = 22000, xp = 1500, targets = 3, n = 2 },
+    sightseer = { label = 'Sightseer', desc = 'Find and collect 3 packages.', cash = 20000, xp = 1500, targets = 3 },
+    -- Random target spots for VIP work.
+    points = { vector3(-1350.0, -1500.0, 4.4), vector3(70.0, -1550.0, 29.4), vector3(800.0, -2300.0, 29.4), vector3(1100.0, -640.0, 56.8),
+               vector3(-3150.0, 1100.0, 20.8), vector3(1735.0, 3295.0, 41.2), vector3(-110.0, 6463.0, 31.6), vector3(400.0, -1900.0, 25.0),
+               vector3(1200.0, -1300.0, 35.2), vector3(-1034.6, -2733.6, 20.2), vector3(165.0, -3080.0, 5.9), vector3(711.0, 1198.0, 348.5) },
+}
+
+-- Special cargo (CEO with an office): source crates one at a time, sell them all in one delivery.
+Config.Cargo = { cap = 16, price = 22000, xp = 500, van = 'speedo',
+    pickups = { vector3(165.0, -3080.0, 5.9), vector3(800.0, -2300.0, 29.4), vector3(1735.0, 3295.0, 41.2), vector3(-110.0, 6463.0, 31.6), vector3(-3150.0, 1100.0, 20.8) },
+    buyers = { vector3(1204.0, -3116.0, 5.5), vector3(1735.0, 3295.0, 41.2), vector3(-1034.6, -2733.6, 20.2) } }
+
+-- Heist lite: setups in order, then the finale. Start from the planning board (high-end apartment, M menu).
+Config.Heist = { label = 'The Fleeca Job', setupCash = 5000, cash = 150000, xp = 5000,
+    setups = {
+        { label = 'Scope out', steps = {
+            { t = 'go', c = vector3(-2962.6, 482.6, 15.7), label = 'Go to the Fleeca bank on Great Ocean Hwy' },
+            { t = 'hold', c = vector3(-2962.6, 482.6, 15.7), secs = 15, label = 'Case the bank' } } },
+        { label = 'Kuruma', steps = {
+            { t = 'car', c = vector4(400.0, -1900.0, 25.0, 0.0), model = 'kuruma2', label = 'Steal the armored Kuruma' },
+            { t = 'go', c = vector3(-2950.0, 470.0, 15.2), veh = true, label = 'Park it near the bank' } } },
+    },
+    finale = { label = 'Finale', steps = {
+        { t = 'go', c = vector3(-2962.6, 482.6, 15.7), label = 'Go to the bank' },
+        { t = 'hold', c = vector3(-2957.0, 481.0, 15.7), secs = 60, stars = 3, label = 'Drill the vault' },
+        { t = 'lose', label = 'Lose the cops' } } },
+}
+
 Config.Strings = {
     open = 'Press ~INPUT_CONTEXT~ to shop at %s', atm = 'Press ~INPUT_CONTEXT~ to use the ATM',
     atmTitle = 'Maze Bank ATM', balance = 'Balance', cash = 'Cash', bank = 'Bank',
@@ -125,4 +197,17 @@ Config.Strings = {
     simeonDeliver = 'Press ~INPUT_CONTEXT~ to deliver the car to Simeon', simeonWrong = 'Simeon: "That is not what I asked for."',
     simeonDone = 'Simeon paid $%s for the %s.', simeonBlip = 'Simeon export',
     gang = 'Gang attack', gangStart = 'Gang attack at %s! Clear the area.', gangDone = 'Gang attack cleared: $%s', gangBlip = 'Gang hideout',
+    mFailed = 'Mission failed.', mPassed = 'Mission passed: $%s', mBusy = 'Finish your current job first.', mRank = 'Requires rank %s',
+    mCar = 'Mission vehicle', mTarget = 'Target', mPackage = 'Package', mGoal = 'Objective', mQuit = 'Quit job', mQuitDesc = 'Abandon the current job.',
+    gerald = 'Gerald', martin = 'Martin',
+    org = 'SecuroServ', orgRegister = 'Register as a CEO', orgRegisterDesc = 'Needs an Executive office. Hire associates and run VIP work.',
+    orgNeedOffice = 'Buy an Executive office first (F1 › Garage › Apartments).', orgName = 'Organization name', orgCreated = 'You are now the CEO of %s.',
+    orgInvite = 'Hire associate', orgInvited = 'Invite sent to %s.', orgJoin = 'Join %s as an associate', orgJoined = '%s joined %s.',
+    orgLeave = 'Leave organization', orgDisband = 'Retire as CEO', orgGone = '%s was disbanded.', orgFull = 'Your organization is full.',
+    orgMembers = 'Members', orgVip = 'VIP work', orgCargo = 'Special cargo', orgNotBoss = 'Only the CEO can do that.',
+    orgPay = 'Associate pay: $%s', orgInvite2 = '%s invited you to %s', cargoStock = 'Warehouse: %s/%s crates', cargoSource = 'Source a crate',
+    cargoSell = 'Sell cargo', cargoSellDesc = 'Deliver all crates for $%s each.', cargoFull = 'The warehouse is full.', cargoEmpty = 'No cargo to sell.',
+    cargoPickup = 'Collect the crate', cargoBack = 'Bring the crate to your office', cargoVan = 'Get in the van', cargoDrop = 'Deliver to the buyer',
+    vipCooldown = 'VIP work available again in %ss.', heistNext = 'Next: %s', heistDone = 'Setup done (%s/%s).', heistFinale = 'Finale',
+    heistPaid = 'Heist complete! $%s',
 }

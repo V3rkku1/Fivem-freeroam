@@ -171,7 +171,7 @@ Config.Strings = {
     menuSpawnVehDesc = 'Use Left/Right to pick, Enter to spawn. Replaces your last free vehicle.',
     menuSpawnDesc = 'Teleport to a spawn point (cooldown).',
     menuEmotesDesc = 'Use Left/Right to pick an emote.',
-    menuAppearance = 'Edit appearance', menuHouse = 'Apartment', menuWardrobe = 'Wardrobe', menuLeaveHouse = 'Leave apartment',
+    menuOrg = 'SecuroServ', menuOrgDesc = 'CEO organization: associates, VIP work, special cargo.', menuAppearance = 'Edit appearance', menuHouse = 'Apartment', menuWardrobe = 'Wardrobe', menuLeaveHouse = 'Leave apartment',
     myApartment = 'My apartment',
     menuSpawner = 'Vehicle spawner', menuSpawnerDesc = 'Spawn any vehicle by class or model name.',
     menuSpawnName = 'Spawn by model name', menuSpawnNameDesc = 'Type a model name (e.g. adder) and press Enter.',
