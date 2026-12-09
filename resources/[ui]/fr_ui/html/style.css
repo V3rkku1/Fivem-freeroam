@@ -305,7 +305,7 @@ tr.me td { color: var(--accent); }
 .dealer-list .scroll { overflow-y: auto; flex: 1; }
 .dealer-card { position: absolute; right: 3vh; bottom: 6vh; width: 26rem; padding: calc(var(--s) * 3); }
 .drag-zone { position: absolute; left: 32rem; right: 32rem; top: 0; bottom: 0; cursor: grab; }
-.stat { display: grid; grid-template-columns: 7rem 1fr; align-items: center; gap: var(--s); margin: var(--s) 0; font-size: .85rem; }
+.stat { display: grid; grid-template-columns: 7rem 1fr 2rem; align-items: center; gap: var(--s); margin: var(--s) 0; font-size: .85rem; }
 .swatches { display: flex; gap: calc(var(--s) * .75); flex-wrap: wrap; margin: var(--s) 0 calc(var(--s) * 2); }
 .swatch { width: 1.6rem; height: 1.6rem; border-radius: 50%; padding: 0; border: 2px solid transparent; }
 .swatch.sel { border-color: #fff; }
@@ -479,3 +479,12 @@ input[type=range]:disabled { opacity: .35; }
 .bay.taken { border-style: solid; background: var(--card); }
 .bay.cur { border: 1px solid #3fbf6f; }
 .bay.sel { border: 1px solid var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; }
+
+/* Menu row icon */
+.item .mi { font-style: normal; display: inline-block; width: 1.6rem; }
+
+.poor { color: #ff6b6b !important; }
+.stat b { text-align: right; font-size: .8rem; }
+#dealer-sort { padding: .4rem .6rem; font-size: .8rem; }
+.chip small { opacity: .6; margin-left: .2rem; }
+.menu-head h3 small { display: inline; margin-left: .4rem; font-size: .7rem; }

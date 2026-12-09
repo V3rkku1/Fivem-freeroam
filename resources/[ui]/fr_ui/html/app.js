@@ -505,7 +505,7 @@ const Menu = {
             return;
         }
         $('#menu-panel').innerHTML = bar + `<div class="menu-head row spread"><h3>${esc(m.title)}</h3><span class="muted small">${m.items.length ? m.sel + 1 : 0}/${m.items.length}</span></div>
-            <div class="menu-items">${m.items.map((x, i) => `<div class="item ${i === m.sel ? 'sel' : ''} ${x.call || x.local || x.items ? '' : 'off'}" data-i="${i}"><span>${esc(x.label)}</span>${right(x)}</div>`).join('')}</div>
+            <div class="menu-items">${m.items.map((x, i) => `<div class="item ${i === m.sel ? 'sel' : ''} ${x.call || x.local || x.items ? '' : 'off'}" data-i="${i}"><span>${x.icon ? `<i class="mi">${esc(x.icon)}</i>` : ''}${esc(x.label)}</span>${right(x)}</div>`).join('')}</div>
             <div class="menu-desc">${esc(it?.desc || '')}</div>`;
         $('#menu-panel').classList.toggle('phone', phone);
         const sel = $('#menu-panel .item.sel');
@@ -610,7 +610,7 @@ $('#spawn-panel').addEventListener('click', e => {
 // Dealer: list + stats; the game camera shows the preview car --------------------------------------
 Views.dealer = {
     open(d) {
-        this.d = d; this.cat = d.categories[0]?.id; this.q = ''; this.color = d.colors[0]?.id ?? 0;
+        this.d = d; this.cat = d.categories[0]?.id; this.q = ''; this.color = d.colors[0]?.id ?? 0; this.sort = this.sort || 'price';
         this.sel = this.list()[0] || null;
         this.render();
         if (this.sel) local('dealer:preview', { model: this.sel.model, color: this.color });
@@ -618,28 +618,44 @@ Views.dealer = {
     close() { $('#dealer-card').innerHTML = ''; },
     list() {
         const q = this.q.toLowerCase();
-        return this.d.vehicles.filter(v => q ? v.label.toLowerCase().includes(q) || v.model.includes(q) : v.category === this.cat);
+        const by = { price: (a, b) => a.price - b.price, priceDesc: (a, b) => b.price - a.price, name: (a, b) => a.label.localeCompare(b.label) }[this.sort];
+        return this.d.vehicles.filter(v => q ? v.label.toLowerCase().includes(q) || v.model.includes(q) : v.category === this.cat).sort(by);
     },
     render() {
         $('#dealer-list').innerHTML = `<div class="dealer-brand"><small>${t('dealerSub')}</small><h2>${t('dealerName')}</h2></div><input id="dealer-q" placeholder="${t('search')}" value="${esc(this.q)}">
-            <div class="chips">${this.d.categories.map(c => `<button class="chip ${c.id === this.cat && !this.q ? 'on' : ''}" data-cat="${esc(c.id)}">${esc(c.label)}</button>`).join('')}</div>
+            <div class="chips">${this.d.categories.map(c => `<button class="chip ${c.id === this.cat && !this.q ? 'on' : ''}" data-cat="${esc(c.id)}">${esc(c.label)} <small>${this.d.vehicles.filter(v => v.category === c.id).length}</small></button>`).join('')}</div>
+            <select id="dealer-sort">${opts([['price', t('sortPrice')], ['priceDesc', t('sortPriceDesc')], ['name', t('sortName')]], this.sort)}</select>
             <div class="scroll" id="dealer-items">${this.items()}</div>`;
         this.card();
     },
     items() {
-        return this.list().map(v => `<div class="item ${v.model === this.sel?.model ? 'sel' : ''}" data-model="${esc(v.model)}"><span>${esc(v.label)}</span><span class="right">${money(v.price)}</span></div>`).join('');
+        const cash = S.profile?.money ?? Infinity;
+        return this.list().map(v => `<div class="item ${v.model === this.sel?.model ? 'sel' : ''}" data-model="${esc(v.model)}"><span>${esc(v.label)}</span><span class="right ${v.price > cash ? 'poor' : ''}">${money(v.price)}</span></div>`).join('');
     },
     card(replace) {
         const v = this.sel;
         if (!v) { $('#dealer-card').innerHTML = `<p class="muted">${t('dragRotate')}</p>`; return; }
-        const st = (k, val) => `<div class="stat"><span>${t(k)}</span><div class="bar"><i style="--v:${Math.min(1, val)}"></i></div></div>`;
+        const st = (k, val) => `<div class="stat"><span>${t(k)}</span><div class="bar"><i style="--v:${Math.min(1, val)}"></i></div><b>${Math.round(Math.min(1, val) * 100)}</b></div>`;
+        const cash = S.profile?.money ?? 0, short = v.price - cash;
         $('#dealer-card').innerHTML = replace
             ? `<h3>${t('replaceTitle')}</h3>${replace.map(r => `<div class="item" data-replace="${r.id}"><span>${esc(r.label)}</span><span class="right">${esc(r.garage)}</span></div>`).join('')}
                <button class="btn" data-dact="cancelReplace" style="margin-top:1rem">${t('cancel')}</button>`
-            : `<h2>${esc(v.label)}</h2><div class="money">${money(v.price)}</div>
+            : `<h2>${esc(v.label)}</h2><div class="row spread"><div class="money">${money(v.price)}</div><span class="muted small">${short > 0 ? `<span class="poor">${t('needMore', money(short))}</span>` : t('afterBuy', money(cash - v.price))}</span></div>
                ${st('speed', v.stats.speed)}${st('accel', v.stats.accel)}${st('braking', v.stats.braking)}${st('handling', v.stats.handling)}
                <h4>${t('color')}</h4><div class="swatches">${this.d.colors.map(c => `<button class="swatch ${c.id === this.color ? 'sel' : ''}" style="background:${esc(c.hex)}" data-color="${c.id}" title="${esc(c.label)}"></button>`).join('')}</div>
                <div class="row"><button class="btn" data-dact="test">${t('testDrive')}</button><button class="btn primary" style="flex:1" data-dact="buy">${t('buy')}</button></div>`;
+    },
+    // Up/Down: previous/next car with preview; Enter buys.
+    key(e) {
+        if (e.target.matches('input, select') || !(e.key === 'ArrowDown' || e.key === 'ArrowUp')) return false;
+        const list = this.list(), i = list.findIndex(v => v.model === this.sel?.model);
+        this.sel = list[(i + (e.key === 'ArrowDown' ? 1 : -1) + list.length) % list.length] || this.sel;
+        $('#dealer-items').innerHTML = this.items();
+        $('#dealer-items .item.sel')?.scrollIntoView({ block: 'nearest' });
+        this.card();
+        if (this.sel) local('dealer:preview', { model: this.sel.model, color: this.color });
+        sound('hover');
+        return true;
     },
     async buy(replace) {
         const r = await call('garage:buy', { model: this.sel.model, color: this.color, replace });
@@ -647,6 +663,11 @@ Views.dealer = {
         if (r?.ok) { sound('buy'); closeLayer('dealer'); } else { sound('error'); this.card(); }
     },
 };
+$('#dealer-list').addEventListener('change', e => {
+    if (e.target.id !== 'dealer-sort') return;
+    Views.dealer.sort = e.target.value;
+    $('#dealer-items').innerHTML = Views.dealer.items();
+});
 $('#dealer-list').addEventListener('input', e => {
     if (e.target.id !== 'dealer-q') return;
     Views.dealer.q = e.target.value;
@@ -703,13 +724,15 @@ Views.modshop = {
         const inCat = this.cat !== null, list = this.options(), c = inCat && this.d.categories[this.cat];
         let lastGroup = null;
         $('#modshop-panel').innerHTML = `<div class="lsc-banner"><small>${t('modshopSub')}</small><b>${t('modshop')}</b></div>
-            <div class="menu-head row spread"><h3>${esc(inCat ? c.label : t('modshopCats'))}</h3><span class="money small">${money(S.profile?.money)}</span></div>
+            <div class="menu-head row spread"><h3>${esc(inCat ? c.label : t('modshopCats'))} <small class="muted">${this.sel + 1}/${list.length}</small></h3><span class="money small">${money(S.profile?.money)}</span></div>
             <div class="menu-items">${list.map((x, i) => {
                 const owned = inCat && JSON.stringify(this.d.current[c.id]) === JSON.stringify(x.value);
                 const head = !inCat && x.group && x.group !== lastGroup ? `<div class="grp">${esc(x.group)}</div>` : '';
                 lastGroup = x.group;
                 const sw = x.hex ? `<i class="sw" style="background:${esc(x.hex)}"></i>` : '';
-                return `${head}<div class="item ${i === this.sel ? 'sel' : ''} ${owned ? 'owned' : ''}" data-i="${i}"><span>${sw}${esc(x.label)}</span><span class="right">${inCat ? (owned ? '✔ ' + t('installed') : x.price ? money(x.price) : t('free')) : '›'}</span></div>`;
+                const now = !inCat && x.options?.find(o => JSON.stringify(o.value) === JSON.stringify(this.d.current[x.id]));
+                const poor = inCat && !owned && x.price > (S.profile?.money ?? Infinity);
+                return `${head}<div class="item ${i === this.sel ? 'sel' : ''} ${owned ? 'owned' : ''}" data-i="${i}"><span>${sw}${esc(x.label)}</span><span class="right ${poor ? 'poor' : ''}">${inCat ? (owned ? '✔ ' + t('installed') : x.price ? money(x.price) : t('free')) : `${now ? esc(now.label) + ' ' : ''}›`}</span></div>`;
             }).join('')}</div>
             <div class="menu-desc">${t('modshopHint')}</div>`;
         $('#modshop-panel .item.sel')?.scrollIntoView({ block: 'nearest' });

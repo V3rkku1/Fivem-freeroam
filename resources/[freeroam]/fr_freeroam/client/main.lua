@@ -144,37 +144,44 @@ end)
 
 -- Interaction menu -----------------------------------------------------------------------------
 local perms
+-- Root = a few categories (like vMenu); each opens a short list.
 local function buildMenu()
     local inFreeroam = LocalPlayer.state.bucket == 0
     perms = perms or FR.await('freeroam:menuPerms') or {}
-    local items = {}
-    items[#items + 1] = { label = S.menuVehicle, desc = S.menuVehicleDesc, ['local'] = 'garage:pvMenu' }
+    local world = GetResourceState('fr_world') == 'started'
+    local cats = { veh = {}, player = {}, travel = {}, jobs = {} }
+    local function add(cat, it) cats[cat][#cats[cat] + 1] = it end
+
+    add('veh', { label = S.menuVehicle, desc = S.menuVehicleDesc, ['local'] = 'garage:pvMenu' })
     if inFreeroam then
-        items[#items + 1] = { label = S.menuPassive, desc = S.menuPassiveDesc, check = LocalPlayer.state.passive == true, call = 'freeroam:passive' }
-        items[#items + 1] = { label = S.menuEvent, desc = S.menuEventDesc, call = 'freeroam:event:join', close = true }
-        items[#items + 1] = { label = S.menuSpawn, desc = S.menuSpawnDesc, ['local'] = 'freeroam:openSpawn', close = true }
-        if GetResourceState('fr_world') == 'started' then
-            items[#items + 1] = { label = S.menuInventory, desc = S.menuInventoryDesc, call = 'world:inventory' }
-            items[#items + 1] = { label = S.menuServices, desc = S.menuServicesDesc, call = 'world:services' }
-            items[#items + 1] = { label = S.menuOrg, desc = S.menuOrgDesc, call = 'org:menu' }
+        for _, it in ipairs(MenuFeatures(perms)) do add(it.cat or 'player', it) end
+        add('player', { label = S.menuPassive, desc = S.menuPassiveDesc, check = LocalPlayer.state.passive == true, call = 'freeroam:passive' })
+        if world then add('player', { label = S.menuInventory, desc = S.menuInventoryDesc, call = 'world:inventory' }) end
+        add('travel', { label = S.menuSpawn, desc = S.menuSpawnDesc, ['local'] = 'freeroam:openSpawn', close = true })
+        add('jobs', { label = S.menuEvent, desc = S.menuEventDesc, call = 'freeroam:event:join', close = true })
+        if world then
+            add('jobs', { label = S.menuOrg, desc = S.menuOrgDesc, call = 'org:menu' })
+            add('jobs', { label = S.menuServices, desc = S.menuServicesDesc, call = 'world:services' })
         end
-        for _, it in ipairs(MenuFeatures(perms)) do items[#items + 1] = it end
     end
-    items[#items + 1] = { label = S.menuDaily, desc = S.menuDailyDesc, call = 'daily:list' }
-    local house = LocalPlayer.state.house
-    if house then
-        items[#items + 1] = { label = S.menuHouse, ['local'] = 'house:menu' }   -- built by fr_housing
-    end
-    if inFreeroam or house then
-        items[#items + 1] = { label = S.menuAppearance, ['local'] = 'creator:open', data = {}, close = true }
+    add('jobs', { label = S.menuDaily, desc = S.menuDailyDesc, call = 'daily:list' })
+    if inFreeroam or LocalPlayer.state.house then
+        add('player', { label = S.menuAppearance, ['local'] = 'creator:open', data = {}, close = true })
     end
     local emotes = {}
     for i, e in ipairs(Config.Emotes) do emotes[#emotes + 1] = { label = e.label, data = { index = i } } end
-    items[#items + 1] = { label = S.menuEmotes, desc = S.menuEmotesDesc, items = {
+    add('player', { label = S.menuEmotes, desc = S.menuEmotesDesc, items = {
         { label = S.menuPlayEmote, list = emotes, ['local'] = 'freeroam:emote' },
         { label = S.menuStopEmote, ['local'] = 'freeroam:emote', data = { index = 0 } },
-    } }
-    items[#items + 1] = { label = S.menuSettings, ['local'] = 'freeroam:hubTab', data = { tab = 'settings' }, close = true }
+    } })
+
+    local items = {}
+    if LocalPlayer.state.house then items[#items + 1] = { icon = '🏠', label = S.menuHouse, ['local'] = 'house:menu' } end   -- built by fr_housing
+    for _, c in ipairs({ { 'veh', '🚗', S.catVehicle, S.catVehicleDesc }, { 'player', '👤', S.catPlayer, S.catPlayerDesc },
+                         { 'travel', '🗺', S.catTravel, S.catTravelDesc }, { 'jobs', '💼', S.catJobs, S.catJobsDesc } }) do
+        if #cats[c[1]] > 0 then items[#items + 1] = { icon = c[2], label = c[3], desc = c[4], items = cats[c[1]] } end
+    end
+    items[#items + 1] = { icon = '⚙', label = S.menuSettings, ['local'] = 'freeroam:hubTab', data = { tab = 'settings' }, close = true }
     return { title = S.menuTitle, items = items }
 end
 

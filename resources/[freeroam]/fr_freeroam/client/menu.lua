@@ -121,14 +121,14 @@ function MenuFeatures(p)
             { label = S.menuQuick, list = quick, call = 'freeroam:vehicle', close = true },
         }
         for _, c in ipairs(spawnerClasses()) do sub[#sub + 1] = c end
-        items[#items + 1] = { label = S.menuSpawner, desc = S.menuSpawnerDesc, items = sub }
+        items[#items + 1] = { cat = 'veh', label = S.menuSpawner, desc = S.menuSpawnerDesc, items = sub }
     else
         local quick = {}
         for _, v in ipairs(Config.Vehicles) do quick[#quick + 1] = { label = v.label, data = { model = v.model } } end
-        items[#items + 1] = { label = S.menuSpawnVeh, desc = S.menuSpawnVehDesc, list = quick, call = 'freeroam:vehicle', close = true }
+        items[#items + 1] = { cat = 'veh', label = S.menuSpawnVeh, desc = S.menuSpawnVehDesc, list = quick, call = 'freeroam:vehicle', close = true }
     end
     if perms.vehicle then
-        items[#items + 1] = { label = S.menuVehOptions, desc = S.menuVehOptionsDesc, items = {
+        items[#items + 1] = { cat = 'veh', label = S.menuVehOptions, desc = S.menuVehOptionsDesc, items = {
             { label = S.menuRepair, ['local'] = 'freeroam:vehtool', data = { action = 'repair' } },
             { label = S.menuClean, ['local'] = 'freeroam:vehtool', data = { action = 'clean' } },
             { label = S.menuFlip, ['local'] = 'freeroam:vehtool', data = { action = 'flip' } },
@@ -138,17 +138,17 @@ function MenuFeatures(p)
     if perms.teleport then
         local locs = {}
         for _, s in ipairs(Config.Spawns) do locs[#locs + 1] = { label = s.name, right = s.desc, ['local'] = 'freeroam:tpCoords', data = { x = s.coords.x, y = s.coords.y, z = s.coords.z }, close = true } end
-        items[#items + 1] = { label = S.menuTeleport, desc = S.menuTeleportDesc, items = {
+        items[#items + 1] = { cat = 'travel', label = S.menuTeleport, desc = S.menuTeleportDesc, items = {
             { label = S.menuTpWaypoint, ['local'] = 'freeroam:tpWaypoint', close = true },
             { label = S.menuTpPlayer, ['local'] = 'freeroam:tpPlayers' },
             { label = S.menuTpLocation, items = locs },
         } }
     end
     if perms.noclip then
-        items[#items + 1] = { label = S.menuNoclip, desc = S.menuNoclipDesc, check = noclip, ['local'] = 'freeroam:noclip' }
+        items[#items + 1] = { cat = 'travel', label = S.menuNoclip, desc = S.menuNoclipDesc, check = noclip, ['local'] = 'freeroam:noclip' }
     end
     if perms.player then
-        items[#items + 1] = { label = S.menuPlayer, items = {
+        items[#items + 1] = { cat = 'player', label = S.menuPlayer, items = {
             { label = S.menuGod, check = god, ['local'] = 'freeroam:god' },
             { label = S.menuInvisible, check = invisible, ['local'] = 'freeroam:invisible' },
             { label = S.menuHeal, ['local'] = 'freeroam:heal' },

@@ -242,7 +242,7 @@ Config.Strings = {
     setupStep = '~b~%s~s~~n~Mouse look, WASD move, Space/Ctrl up/down, Shift fast~n~Scroll rotate · ~INPUT_FRONTEND_ACCEPT~ place · ~INPUT_FRONTEND_RRIGHT~ undo · ~INPUT_FRONTEND_PAUSE_ALTERNATE~ cancel',
     setupTitle = 'Garage setup', setupOverlap = 'Too close to another bay', setupEntryTag = 'ENTRY', setupElevatorTag = 'ELEVATOR',
     setupKeys = '~INPUT_FRONTEND_ACCEPT~ place  ~INPUT_FRONTEND_PAUSE_ALTERNATE~ cancel  ~INPUT_FRONTEND_RRIGHT~ undo  WASD/Space/Ctrl move, Shift fast',
-    setupKeysBay = '~INPUT_FRONTEND_ACCEPT~ place  ~INPUT_ENTER~ repeat spacing  Q/E turn 90°  scroll turn 5°  ~INPUT_FRONTEND_RRIGHT~ undo  ~INPUT_FRONTEND_PAUSE_ALTERNATE~ cancel',
+    setupKeysBay = '~INPUT_FRONTEND_ACCEPT~ place  ~INPUT_ENTER~ repeat spacing  Q/E turn 90°  G same angle  scroll turn 5°  ~INPUT_FRONTEND_RRIGHT~ undo  ~INPUT_FRONTEND_PAUSE_ALTERNATE~ cancel',
     setupEntry = 'Entry: where players appear and leave', setupElevator = 'Elevator (floor switch)', setupBay = 'Parking spot %s / %s',
     setupSaved = 'Garage layout saved.', setupCancelled = 'Garage setup cancelled.',
     showroom = 'Premium Deluxe Motorsport', openDealer = 'Press ~INPUT_CONTEXT~ to browse vehicles',

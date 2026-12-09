@@ -1,7 +1,7 @@
 -- Admin garage setup: a freecam to place the entry spot, the elevator (multi-floor garages) and one parking bay per car.
 -- Starts by itself the first time an admin enters an interior with no layout; /frgaragesetup redoes it.
 -- Skipped: gizmo libraries; a camera raycast plus a see-through car is enough to place spots precisely.
--- Keys: mouse look, WASD move, Space/Ctrl up/down, Shift fast, Enter place, F repeat spacing, Q/E turn 90, scroll turn 5, Backspace undo, Esc cancel.
+-- Keys: mouse look, WASD move, Space/Ctrl up/down, Shift fast, Enter place, F repeat spacing, Q/E turn 90, G copy last angle, scroll turn 5, Backspace undo, Esc cancel.
 local S = Config.Strings
 local active = false
 
@@ -83,6 +83,10 @@ local function run()
         if IsDisabledControlJustPressed(0, 242) then heading = heading - 5.0 end
         if IsDisabledControlJustPressed(0, 44) then heading = heading + 90.0 end   -- Q / E: quarter turn
         if IsDisabledControlJustPressed(0, 38) then heading = heading - 90.0 end
+        if IsDisabledControlJustPressed(0, 47) then                              -- G: same angle as the last bay
+            for i = #placed, 1, -1 do if placed[i].kind == 'bay' then heading = placed[i].w break end end
+        end
+        DrawRect(0.5, 0.5, 0.004, 0.007, 255, 255, 255, 200)                     -- crosshair
 
         local step = steps[#placed + 1]
         if shownStep ~= #placed then
@@ -96,6 +100,7 @@ local function run()
         if hit and step.kind == 'bay' then
             SetEntityCoordsNoOffset(preview, hit.x, hit.y, hit.z + 0.5, false, false, false)
             SetEntityHeading(preview, heading)
+            SetVehicleOnGroundProperly(preview)   -- wheels on the floor, so the saved bay height is exact
             if blocked then marker(hit, 255, 60, 60) end
             label3d(vector3(hit.x, hit.y, hit.z + 2.0), blocked and S.setupOverlap or ('#%s'):format(#placed + 1 - (#steps - g.need)))
         elseif hit then
@@ -114,7 +119,8 @@ local function run()
 
         if hit and not blocked and IsDisabledControlJustPressed(0, 201) then         -- Enter: place
             local bay = step.kind == 'bay'
-            local p = { kind = step.kind, x = hit.x, y = hit.y, z = hit.z + (bay and 0.5 or 1.0), w = bay and heading or rz }
+            local z = bay and GetEntityCoords(preview).z or hit.z + 1.0
+            local p = { kind = step.kind, x = hit.x, y = hit.y, z = z, w = bay and heading or rz }
             placed[#placed + 1] = p
             if bay then ghosts[#placed] = ghost(hash, p, heading, 120) end
             PlaySoundFrontend(-1, 'SELECT', 'HUD_FRONTEND_DEFAULT_SOUNDSET', true)

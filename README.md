@@ -45,7 +45,7 @@ Everything a player sees or earns is set in each resource's `config.lua`: string
 |---|---|
 | F1 | Hub |
 | TAB | Scoreboard |
-| M | Interaction menu: vehicle spawner, vehicle options, teleport, noclip, player options |
+| M | Interaction menu: Vehicle, Player, Travel, Jobs & business categories |
 | F2 | Noclip (if allowed) |
 | Up arrow | Phone: contacts (missions, Lester, Merryweather, Simeon), Maze Bank, SecuroServ, services, dailies |
 | Z | Big map and cash/bank |
