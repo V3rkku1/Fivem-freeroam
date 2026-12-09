@@ -11,7 +11,7 @@ What is in, and what would make the server feel closer to GTA Online, roughly in
 - Apartments, executive offices with safe income, garages (incl. apartment and office garages), freecam bay setup
 - Personal vehicles: dealer, mechanic delivery, insurance, impound, Los Santos Customs
 - Freeroam events (Checkpoint Race, King of the Hill, Hot Zone, Hunt the Beast)
-- Gamemodes: TDM, FFA, Racing, CTF, KOTH, LTS, Derby, Cops & Robbers, Vigilante, Hunted
+- Gamemodes: TDM, FFA, Racing, CTF, KOTH, LTS, Derby, Cops & Robbers, Vigilante, Hunted, Drift (Forza-style chain score)
 - Synced time and weather, killfeed, scoreboard
 - Cash and bank (ATMs, Maze Bank app, cash dropped on death), stores (24/7, Ammu-Nation, clothing, barber), inventory (snacks, armor)
 - iFruit phone (Up arrow), GTA-style cash pop-up, shards, big map on Z, loading screen

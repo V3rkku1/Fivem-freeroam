@@ -86,6 +86,7 @@ const On = {
     cashShow: () => S.profile && cashPop(null, S.profile),
     shard: d => { shard(d.title, d.big, d.sub); sound('buy'); },
     hud: d => Hud.set(d),
+    drift: d => drift(d),
     kill: d => feed(d),
     queue: d => queuePill(d),
     results: d => openLayer('results', d),
@@ -906,6 +907,23 @@ function shard(title, big, sub) {
     el.classList.add('show');
     clearTimeout(shardTimer);
     shardTimer = setTimeout(() => el.classList.remove('show'), 4500);
+}
+
+// Drift chain popup (Forza style): {chain, mult, grade, angle, fill} live, {banked, label, grade}, {lost, label}, false = hide.
+let driftTimer = null;
+function drift(d) {
+    const el = $('#drift');
+    clearTimeout(driftTimer);
+    if (!d) { el.className = ''; return; }
+    if (d.banked != null || d.lost) {
+        el.className = `show ${d.lost ? 'lost' : 'banked'}`;
+        el.innerHTML = `<small>${esc(d.lost ? '' : d.grade)}</small><b>${d.lost ? esc(d.label) : `+${d.banked.toLocaleString()}`}</b>${d.lost ? '' : `<span>${esc(d.label)}</span>`}`;
+        driftTimer = setTimeout(() => el.className = '', 1800);
+        return;
+    }
+    el.className = 'show live';
+    el.innerHTML = `<small>${esc(d.grade)}</small><b>${d.chain.toLocaleString()}</b>
+        <span><i>x${d.mult.toFixed(1)}</i> ${d.angle}°</span><div class="drift-bar"><i style="--v:${1 - d.fill}"></i></div>`;
 }
 
 // Character creator ------------------------------------------------------------------------------------
