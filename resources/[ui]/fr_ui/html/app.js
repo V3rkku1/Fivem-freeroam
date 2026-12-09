@@ -203,26 +203,26 @@ const Tabs = {
             const d = await call('house:list');
             if (!d) return `<h1>${t('apartments')}</h1>${tabs}<p class="muted">${t('housingOff')}</p>`;
             const lvl = S.profile?.level || 1;
-            return `<h1>${t('apartments')}</h1>${tabs}<p class="muted" style="margin-bottom:1rem">${t('apartmentsDesc', d.count, d.max)}</p><div class="hgrid stagger">${d.list.map((h, i) => `
-                <div class="hcard" style="--i:${i};--hue:${h.hue || 210}">
+            return `<h1>${t('apartments')}</h1>${tabs}<p class="muted" style="margin-bottom:1rem">${t('apartmentsDesc', d.count, d.max)}</p><div class="hgrid stagger">${d.list.sort((a, b) => b.owned - a.owned).map((h, i) => `
+                <div class="hcard ${h.owned ? 'mine' : ''}" style="--i:${i};--hue:${h.hue || 210}">
                     <div class="hcover"><span>${esc(h.tierLabel)}</span>${h.owned ? `<span class="tag stored">${t('owned')}</span>` : ''}</div>
                     <div class="body"><h3>${esc(h.label)}</h3><div class="muted small">${esc(h.area)}</div>
                     <div class="row spread" style="margin-top:.75rem"><b class="money">${money(h.price)}</b>
                     ${h.owned
                         ? `<div class="row"><button data-act="gpsHouse" data-id="${esc(h.id)}">${t('gps')}</button><button class="btn danger" data-act="sellHouse" data-id="${esc(h.id)}" data-price="${h.sell}">${t('sell')}</button></div>`
                         : h.rank > lvl ? `<span class="tag">🔒 ${t('rank')} ${h.rank}</span>`
-                        : `<div class="row"><button data-act="gpsHouse" data-id="${esc(h.id)}">${t('gps')}</button><button class="btn primary" data-act="buyHouse" data-id="${esc(h.id)}" ${h.full ? 'disabled' : ''}>${t('buy')}</button></div>`}</div></div>
+                        : `<div class="row"><button data-act="gpsHouse" data-id="${esc(h.id)}">${t('gps')}</button><button class="btn primary" data-act="buyHouse" data-id="${esc(h.id)}" data-price="${h.price}" ${h.full ? 'disabled' : ''}>${t('buy')}</button></div>`}</div></div>
                 </div>`).join('')}</div>`;
         }
         if (S.gsub === 'properties') {
             const d = await call('garage:properties');
             if (!d) return null;
-            return `<h1>${t('properties')}</h1>${tabs}<div class="vgrid stagger">${d.list.map((p, i) => `
-                <div class="vcard" style="--i:${i}"><h3>${esc(p.label)}</h3>
-                    <div class="muted small">${esc(p.area)} · ${esc(p.tierLabel)} · ${t('slots', p.slots)}</div>
-                    <div class="row spread" style="margin-top:.5rem"><b>${money(p.price)}</b>${p.owned
-                        ? `<span class="tag stored">${t('owned')}</span>`
-                        : `<button class="btn primary" data-act="buyProperty" data-id="${esc(p.id)}" ${d.count >= d.max ? 'disabled' : ''}>${t('buy')}</button>`}</div>
+            return `<h1>${t('properties')}</h1>${tabs}<p class="muted" style="margin-bottom:1rem">${t('garagesDesc', d.count, d.max)}</p><div class="vgrid stagger">${d.list.map((p, i) => `
+                <div class="vcard ${p.owned ? 'mine' : ''}" style="--i:${i}"><h3><span>${esc(p.label)}</span>${p.owned ? `<span class="tag stored">${t('owned')}</span>` : ''}</h3>
+                    <div class="muted small">${esc(p.area)} · ${esc(p.tierLabel)} · ${t('slots', p.slots)}${p.bundled ? ' · ' + t('withProperty') : ''}</div>
+                    <div class="row spread" style="margin-top:.5rem">${p.bundled || p.owned ? '<span></span>' : `<b>${money(p.price)}</b>`}<div class="row">
+                        <button data-act="gpsGarage" data-id="${esc(p.id)}">${t('gps')}</button>${p.owned ? ''
+                        : `<button class="btn primary" data-act="buyProperty" data-id="${esc(p.id)}" data-price="${p.price}" ${d.count >= d.max ? 'disabled' : ''}>${t('buy')}</button>`}</div></div>
                     ${p.owned ? `<div class="row">
                         ${p.owned.isDefault ? `<span class="tag">${t('isDefault')}</span>` : `<button data-act="setDefault" data-id="${p.owned.ppid}">${t('setDefault')}</button>`}
                         <select data-act="setAccess" data-id="${p.owned.ppid}">${opts(['owner', 'party', 'all'].map(a => [a, t('acc_' + a)]), p.owned.access)}</select></div>` : ''}
@@ -361,6 +361,12 @@ function manageDetail(v) {
 }
 
 // Click and change delegation ---------------------------------------------------------------------
+async function confirmBuy(el, buy, gps) {
+    if (!el.dataset.sure) { el.dataset.sure = 1; el.textContent = t('buyConfirm', money(el.dataset.price)); return; }
+    el.disabled = true;
+    if (await buy()) { sound('buy'); await gps(); toast(t('boughtGps'), 'success'); }
+    renderTab();
+}
 const after = async (p, rerender = true) => { const r = await p; if (rerender && r !== null) renderTab(); return r; };
 const Acts = {
     closeLayer: el => closeLayer(el.dataset.layer),
@@ -392,7 +398,8 @@ const Acts = {
         if (r?.ok) closeLayer('hub'); else sound('error');
     },
     editLook: () => { closeLayer('hub'); local('creator:open', {}); },
-    buyHouse: el => after(call('house:buy', { id: el.dataset.id })),
+    // Buying: first click asks to confirm the price, second buys and sets the GPS to it.
+    buyHouse: el => confirmBuy(el, () => call('house:buy', { id: el.dataset.id }), () => local('house:gps', { id: el.dataset.id })),
     sellHouse: el => {
         if (!el.dataset.sure) { el.dataset.sure = 1; el.textContent = t('sellConfirm', money(el.dataset.price)); return; }
         after(call('house:sell', { id: el.dataset.id }));
@@ -403,7 +410,8 @@ const Acts = {
     partyLeave: () => after(call('party:leave')),
     gsub: el => { S.gsub = el.dataset.sub; renderTab(); },
     dealer: () => { closeLayer('hub'); local('garage:dealer'); },
-    buyProperty: el => after(call('garage:buyProperty', { id: el.dataset.id })),
+    buyProperty: el => confirmBuy(el, () => call('garage:buyProperty', { id: el.dataset.id }), () => local('garage:gps', { id: el.dataset.id })),
+    gpsGarage: el => { local('garage:gps', { id: el.dataset.id }); toast(t('gpsSet'), 'info'); },
     setDefault: el => after(call('garage:setDefault', { ppid: Number(el.dataset.id) })),
     veh: el => {
         const a = el.dataset.a, id = Number(el.dataset.id), v = S.garage.vehicles.find(x => x.id === id);
@@ -464,10 +472,11 @@ const Menu = {
             : x.list ? `<span class="opt right"><b data-dir="-1">‹</b>${esc(x.list[x.idx ?? 0]?.label)}<b data-dir="1">›</b></span>`
             : x.input !== undefined ? `<input class="menu-input" placeholder="${esc(x.input)}" value="${esc(x.text ?? '')}">`
             : `<span class="right">${esc(x.right ?? (x.items ? '›' : ''))}</span>`;
-        $('#menu-panel').innerHTML = `<div class="menu-head row spread"><h3>${esc(m.title)}</h3><span class="muted small">${m.items.length ? m.sel + 1 : 0}/${m.items.length}</span></div>
+        const phone = !!this.stack[0].phone;
+        $('#menu-panel').innerHTML = (phone ? `<div class="phone-bar"><b>${new Date().toTimeString().slice(0, 5)}</b><span>▂▄▆ 5G ▮</span></div>` : '') + `<div class="menu-head row spread"><h3>${esc(m.title)}</h3><span class="muted small">${m.items.length ? m.sel + 1 : 0}/${m.items.length}</span></div>
             <div class="menu-items">${m.items.map((x, i) => `<div class="item ${i === m.sel ? 'sel' : ''} ${x.call || x.local || x.items ? '' : 'off'}" data-i="${i}"><span>${esc(x.label)}</span>${right(x)}</div>`).join('')}</div>
             <div class="menu-desc">${esc(it?.desc || '')}</div>`;
-        $('#menu-panel').classList.toggle('phone', !!this.stack[0].phone);
+        $('#menu-panel').classList.toggle('phone', phone);
         const sel = $('#menu-panel .item.sel');
         sel?.scrollIntoView({ block: 'nearest' });
         sel?.querySelector('input')?.focus();

@@ -263,6 +263,8 @@ tr.me td { color: var(--accent); }
 .menu-panel.phone .menu-head { justify-content: center; gap: .5rem; padding-top: 1.6rem; background: none; border-bottom: 0; }
 .menu-panel.phone .menu-items { flex: 1; }
 .menu-panel.phone .menu-desc { border-top: 0; }
+.phone-bar { display: flex; justify-content: space-between; padding: .9rem 1.6rem 0; font-size: .75rem; color: rgba(255, 255, 255, .8); }
+.menu-panel.phone .menu-head { padding-top: .6rem; }
 
 /* Menu row types: checkbox, ‹ list ›, text input */
 .item.off { opacity: .5; }
@@ -450,6 +452,7 @@ input[type=range]:disabled { opacity: .35; }
 /* Apartments */
 .hgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr)); gap: calc(var(--s) * 2); }
 .hcard { background: var(--card); border: 1px solid var(--line); border-radius: var(--r); overflow: hidden; }
+.hcard.mine, .vcard.mine { border-color: #3fbf6f; box-shadow: 0 0 0 1px #3fbf6f inset; }
 .hcover { height: 6.5rem; display: flex; justify-content: space-between; align-items: flex-end; padding: var(--s) calc(var(--s) * 1.5);
     background: linear-gradient(135deg, hsl(var(--hue) 60% 40% / .9), hsl(calc(var(--hue) + 40) 50% 15% / .9)); font-family: Rajdhani, Inter, sans-serif; font-weight: 700; text-transform: uppercase; letter-spacing: .1em; }
 .hcard .body { padding: calc(var(--s) * 2); }

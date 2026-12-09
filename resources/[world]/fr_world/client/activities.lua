@@ -41,7 +41,9 @@ local phoneOpen = false
 local function openPhone()
     if phoneOpen or IsPauseMenuActive() or IsEntityDead(PlayerPedId()) or not inFreeroam() then return end
     phoneOpen = true
-    CreateMobilePhone(0)
+    -- Not CreateMobilePhone: it draws GTA's own phone over ours. Just hold one.
+    local ped = PlayerPedId()
+    if not IsPedInAnyVehicle(ped, false) then TaskStartScenarioInPlace(ped, 'WORLD_HUMAN_STAND_MOBILE', 0, true) end
     PlaySoundFrontend(-1, 'Pull_Out', 'Phone_SoundSet_Default', true)
     local wanted = GetPlayerWantedLevel(PlayerId()) > 0
     local quitRow = MissionRunning() and { label = S.mQuit, desc = S.mQuitDesc, ['local'] = 'mission:quit', close = true }
@@ -68,7 +70,8 @@ end
 AddEventHandler('fr_ui:closed', function(layer)
     if layer ~= 'menu' or not phoneOpen then return end
     phoneOpen = false
-    DestroyMobilePhone()
+    local ped = PlayerPedId()
+    if not IsPedInAnyVehicle(ped, false) then ClearPedTasks(ped) end
     PlaySoundFrontend(-1, 'Put_Away', 'Phone_SoundSet_Default', true)
 end)
 RegisterCommand('fr_phone', openPhone, false)

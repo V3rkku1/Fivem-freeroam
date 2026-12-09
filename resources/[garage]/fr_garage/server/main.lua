@@ -23,6 +23,14 @@ function G.garages(pid)
     return MySQL.query.await('SELECT id, property_id, is_default, access FROM player_properties WHERE player_id = ? ORDER BY is_default DESC, id', { pid }) or {}
 end
 
+-- Client blips: which garages are mine (green) vs for sale.
+function G.pushOwned(src)
+    local pid, ids = G.pid(src), {}
+    for _, g in ipairs(pid and G.garages(pid) or {}) do ids[#ids + 1] = g.property_id end
+    TriggerClientEvent('fr_garage:owned', src, ids)
+end
+AddEventHandler('fr:bus:playerReady', function(src) G.pushOwned(src) end)
+
 function G.ownedGarage(src, ppid)
     ppid = FR.int(ppid, 1)
     return ppid and MySQL.single.await('SELECT * FROM player_properties WHERE id = ? AND player_id = ?', { ppid, G.pid(src) })
@@ -78,6 +86,7 @@ CreateThread(function()
         MySQL.insert.await('INSERT INTO properties (id, label, tier, price) VALUES (?, ?, ?, ?) ON DUPLICATE KEY UPDATE label = VALUES(label), tier = VALUES(tier), price = VALUES(price)',
             { p.id, p.label, p.tier, G.price(p) })
     end
+    for _, id in ipairs(GetPlayers()) do G.pushOwned(tonumber(id)) end   -- resource restart
 end)
 
 -- Listing ---------------------------------------------------------------------------------------
@@ -149,8 +158,11 @@ FR.callback('garage:properties', function(src)
     local list = {}
     for _, p in ipairs(Config.Properties) do
         local t = Config.Tiers[p.tier]
-        if not p.bundled then list[#list + 1] = { id = p.id, label = p.label, area = p.area, tierLabel = t.label, slots = t.slots, price = G.price(p), owned = owned[p.id] } end
+        if not p.bundled or owned[p.id] then
+            list[#list + 1] = { id = p.id, label = p.label, area = p.area, tierLabel = t.label, slots = t.slots, price = G.price(p), owned = owned[p.id], bundled = p.bundled == true }
+        end
     end
+    table.sort(list, function(a, b) return (a.owned and 1 or 0) > (b.owned and 1 or 0) end)
     return { list = list, count = G.boughtCount(mine), max = Config.MaxGarages }
 end, 2)
 
@@ -164,6 +176,7 @@ FR.callback('garage:buyProperty', function(src, d)
     if not exports.fr_core:removeMoney(src, G.price(p)) then FR.notify(src, S.noMoney, 'error') return false end
     MySQL.insert.await('INSERT INTO player_properties (player_id, property_id, is_default) VALUES (?, ?, ?)', { pid, p.id, #mine == 0 and 1 or 0 })
     FR.notify(src, S.bought:format(p.label), 'success')
+    G.pushOwned(src)
     return true
 end, 1)
 

@@ -7,15 +7,36 @@ local pvBlip, pvBlipEntity = nil, false
 local function inFreeroam() return LocalPlayer.state.bucket == 0 and not LocalPlayer.state.garage end
 local function garage() return LocalPlayer.state.garage end
 
+-- Garage blips: mine = green and always on the map, for sale = white nearby only, bundled (not mine) = none.
+local garageBlips = {}
+RegisterNetEvent('fr_garage:owned', function(ids)
+    local mine = {}
+    for _, id in ipairs(ids or {}) do mine[id] = true end
+    for _, b in pairs(garageBlips) do RemoveBlip(b) end
+    garageBlips = {}
+    for _, p in ipairs(Config.Properties) do
+        if mine[p.id] or not p.bundled then
+            local b = AddBlipForCoord(p.entrance.x, p.entrance.y, p.entrance.z)
+            SetBlipSprite(b, 357)
+            SetBlipColour(b, mine[p.id] and 2 or 0)
+            SetBlipScale(b, mine[p.id] and 0.9 or 0.65)
+            SetBlipAsShortRange(b, not mine[p.id])
+            BeginTextCommandSetBlipName('STRING')
+            AddTextComponentSubstringPlayerName((mine[p.id] and S.myGarage or S.garageForSale):format(p.label))
+            EndTextCommandSetBlipName(b)
+            garageBlips[p.id] = b
+        end
+    end
+end)
+
+AddEventHandler('fr_ui:nui:garage:gps', function(d, cb)
+    for _, p in ipairs(Config.Properties) do if p.id == d.id then SetNewWaypoint(p.entrance.x, p.entrance.y) end end
+    cb(true)
+end)
+
 -- Entrances (walk or drive in) and the impound lot blip.
 CreateThread(function()
     for _, p in ipairs(Config.Properties) do
-        local b = AddBlipForCoord(p.entrance.x, p.entrance.y, p.entrance.z)
-        SetBlipSprite(b, 357)
-        SetBlipAsShortRange(b, true)
-        BeginTextCommandSetBlipName('STRING')
-        AddTextComponentSubstringPlayerName(p.label)
-        EndTextCommandSetBlipName(b)
         FR.point({
             coords = p.entrance, radius = 4.0, label = S.enterGarage, cond = inFreeroam,
             onPress = function()

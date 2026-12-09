@@ -165,7 +165,15 @@ FR.callback('garage:enter', function(src, d)
             items[#items + 1] = { label = exports.fr_core:getName(owner), call = 'garage:enter', data = { property = prop.id, ppid = pp.id }, close = true }
         end
     end
-    if #items == 0 then FR.notify(src, S.notOwner, 'error') return false end
+    if #items == 0 then
+        if prop.bundled then FR.notify(src, S.bundledOnly, 'error') return false end
+        -- Not mine: offer it right here instead of sending the player to the hub.
+        local t = Config.Tiers[prop.tier]
+        return { title = prop.label, items = {
+            { label = S.forSaleInfo:format(t.label, prop.area), desc = S.forSaleDesc:format(t.slots) },
+            { label = S.buyFor:format(tostring(G.price(prop)):reverse():gsub('(%d%d%d)', '%1,'):reverse():gsub('^,', '')), call = 'garage:buyProperty', data = { id = prop.id }, close = true },
+        } }
+    end
     return { title = S.pickGarage, items = items }
 end, 1)
 
@@ -245,6 +253,7 @@ exports('grantProperty', function(src, propertyId)
     if not pid or not p then return false end
     local hasAny = #G.garages(pid) > 0
     MySQL.insert.await('INSERT IGNORE INTO player_properties (player_id, property_id, is_default) VALUES (?, ?, ?)', { pid, p.id, hasAny and 0 or 1 })
+    G.pushOwned(src)
     return true
 end)
 
@@ -265,6 +274,7 @@ exports('revokeProperty', function(src, propertyId)
         if not ppid then break end
         MySQL.update.await('UPDATE owned_vehicles SET garage_id = ?, slot = ? WHERE id = ?', { ppid, slot, c.id })
     end
+    G.pushOwned(src)
     return true
 end)
 

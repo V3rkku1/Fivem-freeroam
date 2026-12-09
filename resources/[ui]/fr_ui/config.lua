@@ -80,7 +80,8 @@ Config.Strings = {
     practiceSolo = 'Practice solo', practiceBots = 'Practice vs AI bots', practiceNote = 'Private match just for you (and your party). No rewards.',
 
     apartments = 'Apartments', apartmentsDesc = 'You own %s of %s apartments. Spawn at home, change outfits in the wardrobe.',
-    housingOff = 'Apartments are not available right now.', gps = 'GPS', sell = 'Sell', sellConfirm = 'Sell for %s?', gpsSet = 'Waypoint set',
+    housingOff = 'Apartments are not available right now.', gps = 'GPS', sell = 'Sell', sellConfirm = 'Sell for %s?', gpsSet = 'Waypoint set', buyConfirm = 'Confirm: pay %s', boughtGps = 'Bought! GPS set to the entrance.', withProperty = 'Comes with your apartment/office',
+    garagesDesc = 'Green on the map = yours. You own %s of %s buyable garages.',
 
     dealerName = 'Premium Deluxe Motorsport', dealerSub = 'Legendary Motorsport · Southern S.A. Super Autos',
     modshopSub = 'Upgrade · Respray · Customize', modshopCats = 'Categories', free = 'Free',
