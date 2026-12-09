@@ -162,16 +162,24 @@ const Tabs = {
         S.fr = d;
         S.loadout = new Set(d.loadout);
         const ev = d.event;
-        return `<h1>${t('tab_freeroam')}</h1><div class="grid2 stagger">
+        const p = S.profile || {}, range = Math.max(1, (p.xpNext || 1) - (p.xpCur || 0));
+        const stat = (icon, label, value, cls = '') => `<div class="qstat"><i>${icon}</i><div><small>${label}</small><b class="${cls}">${value}</b></div></div>`;
+        const quick = [['🚗', 'qaGarage', 'garage'], ['🏠', 'qaHomes', 'houses'], ['🏁', 'qaJobs', 'gamemodes'], ['📅', 'qaDaily', 'daily']];
+        return `<h1>${t('tab_freeroam')}</h1>
+            <div class="qstats">${stat('💵', t('cashShort'), money(p.cash), 'money')}${stat('🏦', t('bankShort'), money(p.bank), 'money')}
+                ${stat('⭐', t('rank'), `${p.level || 1} <small class="muted">${Math.round(((p.xp || 0) - (p.xpCur || 0)) / range * 100)}%</small>`)}
+                ${stat(d.passive ? '🕊' : '⚔', t('passive'), d.passive ? t('on') : t('off'))}</div>
+            <div class="qactions">${quick.map(([i, k, go]) => `<button class="qa" data-act="quick" data-go="${go}"><i>${i}</i>${t(k)}</button>`).join('')}</div>
+            <div class="grid2 stagger">
             ${panel(0, `<h3>${t('passive')}</h3><p class="muted">${t('passiveDesc')}</p>
-                <div class="row"><button class="switch ${d.passive ? 'on' : ''}" data-act="passive"></button>${d.cooldown > 0 ? `<span class="muted small">${t('cooldown', d.cooldown)}</span>` : ''}</div>`)}
+                <div class="row"><button class="switch ${d.passive ? 'on' : ''}" data-act="passive"></button><b>${d.passive ? t('on') : t('off')}</b>${d.cooldown > 0 ? `<span class="muted small">${t('cooldown', d.cooldown)}</span>` : ''}</div>`)}
             ${panel(1, `<h3>${t('freeroamEvent')}</h3>${ev
                 ? `<p><b>${esc(ev.label)}</b> — <span class="muted">${esc(ev.description)}</span></p><button class="btn ${ev.joined ? '' : 'primary'}" data-act="joinEvent" ${ev.joined ? 'disabled' : ''}>${ev.joined ? t('joined') : t('joinEvent')}</button>`
                 : `<p class="muted">${t('noEvent')}</p>`}`)}
             ${panel(2, `<h3>${t('spawnPoint')}</h3><p class="muted">${t('spawnDesc')}</p><button class="btn" data-act="respawn">${t('changeSpawn')}</button>`)}
             ${panel(3, `<h3>${t('vehicles')}</h3><p class="muted">${t('vehiclesDesc')}</p><div class="chips">${d.vehicles.map(v =>
                 `<button class="chip" data-act="frVehicle" data-model="${esc(v.model)}">${esc(v.label)}</button>`).join('')}</div>`)}
-            ${panel(4, `<h3>${t('loadout')}</h3><p class="muted">${t('loadoutDesc', d.max)}</p><div class="chips" id="loadout">${d.weapons.map(w =>
+            ${panel(4, `<h3 class="row spread"><span>${t('loadout')}</span><small class="muted" id="loadout-count">${S.loadout.size}/${d.max}</small></h3><p class="muted">${t('loadoutDesc', d.max)}</p><div class="chips" id="loadout">${d.weapons.map(w =>
                 w.rank > d.level
                     ? `<button class="chip locked" disabled>🔒 ${esc(w.label)} · ${t('rank')} ${w.rank}</button>`
                     : w.owned === false ? `<button class="chip locked" disabled title="${t('buyAmmu')}">🛒 ${esc(w.label)} · ${money(w.price)}</button>`
@@ -396,11 +404,18 @@ const Acts = {
     passive: () => after(call('freeroam:passive', { on: !S.fr.passive })),
     joinEvent: () => after(call('freeroam:event:join')),
     respawn: () => { closeLayer('hub'); local('freeroam:openSpawn'); },
+    quick: async el => {
+        const go = el.dataset.go;
+        if (go === 'daily') { const r = await call('daily:list'); if (r) { closeLayer('hub'); openLayer('menu', r); } return; }
+        if (go === 'gamemodes') S.tab = 'gamemodes'; else { S.tab = 'garage'; S.gsub = go === 'houses' ? 'houses' : 'vehicles'; }
+        renderNav(); renderTab();
+    },
     frVehicle: el => { call('freeroam:vehicle', { model: el.dataset.model }); closeLayer('hub'); },
     weapon: el => {
         const n = el.dataset.name;
         if (S.loadout.has(n)) S.loadout.delete(n); else if (S.loadout.size < S.fr.max) S.loadout.add(n); else return sound('error');
         el.classList.toggle('on', S.loadout.has(n));
+        const c = $('#loadout-count'); if (c) c.textContent = `${S.loadout.size}/${S.fr.max}`;
     },
     saveLoadout: () => call('freeroam:loadout:set', { weapons: [...S.loadout] }),
     mode: el => { S.mode = S.gm.modes.find(m => m.id === el.dataset.id); openDetail(modeDetail(S.mode)); },
@@ -573,8 +588,12 @@ Views.spawn = {
     },
     render() {
         const p = this.points[this.sel] || {};
-        $('#spawn-panel').innerHTML = `<div class="menu-head"><small>${t('brand')}</small><h3>${t('spawnTitle')}</h3></div>
-            <div class="menu-items">${this.points.map((x, i) => `<div class="item ${i === this.sel ? 'sel' : ''}" data-i="${i}"><span>${x.home ? '🏠 ' : ''}${esc(x.name)}</span><span class="right">${esc(x.desc || '')}</span></div>`).join('')}</div>
+        const row = (x, i) => `<div class="item ${i === this.sel ? 'sel' : ''}" data-i="${i}"><span>${x.home ? '🏠' : '📍'} ${esc(x.name)}</span><span class="right">${esc(x.desc || '')}</span></div>`;
+        const homes = this.points.map((x, i) => [x, i]).filter(([x]) => x.home), spots = this.points.map((x, i) => [x, i]).filter(([x]) => !x.home);
+        $('#spawn-panel').innerHTML = `<div class="menu-head row spread"><div><small>${t('brand')}</small><h3>${t('spawnTitle')}</h3></div><span class="muted small">${this.points.length}</span></div>
+            <div class="menu-items">${homes.length ? `<div class="grp">${t('spawnHomes')}</div>${homes.map(([x, i]) => row(x, i)).join('')}` : ''}
+                <div class="grp">${t('spawnSpots')}</div>${spots.map(([x, i]) => row(x, i)).join('')}</div>
+            <div class="spawn-actions"><button class="btn" data-sact="random">🎲 ${t('spawnRandom')}</button><button class="btn primary" data-sact="go">${t('spawnGo')}</button></div>
             <div class="menu-desc">${t('spawnHint')}</div>`;
         $('#spawn-title').innerHTML = `<small>${esc(p.desc || '')}</small><b>${esc(p.name || '')}</b>`;
         $('#spawn-panel .item.sel')?.scrollIntoView({ block: 'nearest' });
@@ -602,6 +621,9 @@ Views.spawn = {
     },
 };
 $('#spawn-panel').addEventListener('click', e => {
+    const act = e.target.closest('[data-sact]')?.dataset.sact, V = Views.spawn;
+    if (act === 'go') return V.go();
+    if (act === 'random') { const spots = V.points.map((x, i) => i).filter(i => !V.points[i].home); V.select(spots[Math.floor(Math.random() * spots.length)] ?? 0); return; }
     const el = e.target.closest('[data-i]');
     if (!el) return;
     if (+el.dataset.i !== Views.spawn.sel) Views.spawn.select(+el.dataset.i); else Views.spawn.go();

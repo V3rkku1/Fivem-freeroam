@@ -488,3 +488,16 @@ input[type=range]:disabled { opacity: .35; }
 #dealer-sort { padding: .4rem .6rem; font-size: .8rem; }
 .chip small { opacity: .6; margin-left: .2rem; }
 .menu-head h3 small { display: inline; margin-left: .4rem; font-size: .7rem; }
+
+/* Hub freeroam: status strip + quick actions */
+.qstats { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--s); margin-bottom: var(--s); }
+.qstat { display: flex; align-items: center; gap: .7rem; background: var(--card); border: 1px solid var(--line); border-radius: var(--r); padding: .8rem 1rem; }
+.qstat i { font-style: normal; font-size: 1.5rem; }
+.qstat small { display: block; color: var(--muted); font-size: .72rem; text-transform: uppercase; letter-spacing: .08em; }
+.qstat b { font-size: 1.15rem; }
+.qactions { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--s); margin-bottom: calc(var(--s) * 2); }
+.qa { display: flex; align-items: center; gap: .6rem; justify-content: center; padding: .7rem; font-size: .9rem; }
+.qa i { font-style: normal; font-size: 1.2rem; }
+/* Spawn picker */
+.spawn-actions { display: flex; gap: var(--s); padding: var(--s) calc(var(--s) * 2); }
+.spawn-actions .primary { flex: 1; }
