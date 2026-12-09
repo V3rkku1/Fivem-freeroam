@@ -42,11 +42,14 @@ Everything a player sees or earns is set in each resource's `config.lua`: string
 |---|---|
 | F1 | Hub |
 | TAB | Scoreboard |
-| M | Interaction menu |
+| M | Interaction menu: vehicle spawner, vehicle options, teleport, noclip, player options |
+| F2 | Noclip (if allowed) |
 | E / G / H | Gamemode primary / secondary / tertiary action |
 | F5 | Start Vigilante (driver seat of a police car) |
 
 All keys are rebindable in GTA settings → Key Bindings → FiveM.
+
+Who gets which M menu feature is set in `Config.MenuPerms` (`[freeroam]/fr_freeroam/config.lua`): `true` for everyone, an ace such as `'fr.admin'`, or `false`. Teleport, noclip and player options default to admins. Weaponized vehicles are blocked in `Config.Spawner.blacklist`.
 
 ## Architecture
 

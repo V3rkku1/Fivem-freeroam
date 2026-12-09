@@ -86,21 +86,17 @@ AddEventHandler('fr_ui:nui:freeroam:spawn', function(data, cb)
 end)
 
 -- Interaction menu -----------------------------------------------------------------------------
+local perms
 local function buildMenu()
     local inFreeroam = LocalPlayer.state.bucket == 0
+    perms = perms or FR.await('freeroam:menuPerms') or {}
     local items = {}
     items[#items + 1] = { label = S.menuVehicle, desc = S.menuVehicleDesc, ['local'] = 'garage:pvMenu' }
     if inFreeroam then
         items[#items + 1] = { label = S.menuPassive, desc = S.menuPassiveDesc, check = LocalPlayer.state.passive == true, call = 'freeroam:passive' }
         items[#items + 1] = { label = S.menuEvent, desc = S.menuEventDesc, call = 'freeroam:event:join', close = true }
-        local cars = {}
-        for _, v in ipairs(Config.Vehicles) do cars[#cars + 1] = { label = v.label, data = { model = v.model } } end
-        items[#items + 1] = { label = S.menuTools, desc = S.menuToolsDesc, items = {
-            { label = S.menuSpawnVeh, desc = S.menuSpawnVehDesc, list = cars, call = 'freeroam:vehicle', close = true },
-            { label = S.menuRepair, ['local'] = 'freeroam:vehtool', data = { action = 'repair' } },
-            { label = S.menuFlip, ['local'] = 'freeroam:vehtool', data = { action = 'flip' } },
-        } }
         items[#items + 1] = { label = S.menuSpawn, desc = S.menuSpawnDesc, ['local'] = 'freeroam:openSpawn', close = true }
+        for _, it in ipairs(MenuFeatures(perms)) do items[#items + 1] = it end
     end
     local house = LocalPlayer.state.house
     if house then
@@ -124,7 +120,7 @@ end
 
 RegisterCommand('fr_menu', function()
     if IsPauseMenuActive() or IsEntityDead(PlayerPedId()) then return end
-    TriggerEvent('fr_ui:open', 'menu', buildMenu())
+    CreateThread(function() TriggerEvent('fr_ui:open', 'menu', buildMenu()) end)
 end, false)
 RegisterKeyMapping('fr_menu', 'Interaction menu', 'keyboard', 'M')
 
@@ -133,11 +129,15 @@ AddEventHandler('fr_ui:nui:freeroam:hubTab', function(data, cb) TriggerEvent('fr
 local toolAt = 0
 AddEventHandler('fr_ui:nui:freeroam:vehtool', function(data, cb)
     local veh = GetVehiclePedIsIn(PlayerPedId(), false)
-    if veh == 0 or GetGameTimer() < toolAt or LocalPlayer.state.bucket ~= 0 then return cb(false) end
-    toolAt = GetGameTimer() + 10000
+    if veh == 0 or LocalPlayer.state.bucket ~= 0 then return cb(false) end
     if data.action == 'repair' then
+        if GetGameTimer() < toolAt then return cb(false) end
+        toolAt = GetGameTimer() + 10000
         SetVehicleFixed(veh)
         SetVehicleDeformationFixed(veh)
+    elseif data.action == 'clean' then
+        SetVehicleDirtLevel(veh, 0.0)
+        WashDecalsFromVehicle(veh, 1.0)
     else
         SetVehicleOnGroundProperly(veh)
     end

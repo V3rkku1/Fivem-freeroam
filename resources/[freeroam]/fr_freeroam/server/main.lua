@@ -3,6 +3,14 @@ local Loadouts, PassiveAt, TeleportAt, FreeVeh, VehAt, Dead = {}, {}, {}, {}, {}
 local WEAPONS, VEHICLES = {}, {}
 for _, w in ipairs(Config.Weapons) do WEAPONS[w.name] = w end
 for _, v in ipairs(Config.Vehicles) do VEHICLES[v.model] = v end
+local BLOCKED = {}
+for _, m in ipairs(Config.Spawner.blacklist) do BLOCKED[m] = true end
+
+-- M menu permission: true = everyone, string = ace.
+local function can(src, feature)
+    local p = Config.MenuPerms[feature]
+    return p == true or (type(p) == 'string' and IsPlayerAceAllowed(src, p))
+end
 
 local function inFreeroam(src) return FR.bucket(src) == 0 and not Player(src).state.garage end
 
@@ -134,19 +142,54 @@ end)
 
 -- Free vehicles --------------------------------------------------------------------------------
 FR.callback('freeroam:vehicle', function(src, data)
-    local v = type(data) == 'table' and VEHICLES[data.model]
-    if not v or not inFreeroam(src) then return false end
-    local left = Config.VehicleCooldown - (os.time() - (VehAt[src] or 0))
+    local model = type(data) == 'table' and FR.str(data.model, 32)
+    model = model and model:lower()
+    local free = model and VEHICLES[model]
+    if not inFreeroam(src) or not model or not model:match('^[%w_]+$') then return false end
+    if not free and (BLOCKED[model] or not can(src, 'spawner')) then return false end
+    local cd = free and Config.VehicleCooldown or Config.Spawner.cooldown
+    local left = cd - (os.time() - (VehAt[src] or 0))
     if left > 0 then FR.notify(src, Config.Strings.vehicleCooldown:format(left), 'error') return false end
     VehAt[src] = os.time()
     FR.deleteEntity(FreeVeh[src])
     local ped = GetPlayerPed(src)
-    local veh, net = FR.spawnVehicle(src, v.model, GetEntityCoords(ped), GetEntityHeading(ped), 0)
+    local veh, net = FR.spawnVehicle(src, model, GetEntityCoords(ped), GetEntityHeading(ped), 0)
     if not veh then return false end
     FreeVeh[src] = veh
     TriggerClientEvent('fr:warp', src, net)
     return true
 end, 1)
+
+-- Deletes only the player's own free/spawned vehicle, so garage vehicles stay in sync.
+FR.callback('freeroam:deleteVeh', function(src)
+    if not FreeVeh[src] or not DoesEntityExist(FreeVeh[src]) then return false end
+    FR.deleteEntity(FreeVeh[src])
+    FreeVeh[src] = nil
+    return true
+end, 1)
+
+FR.callback('freeroam:menuPerms', function(src)
+    local r = {}
+    for k in pairs(Config.MenuPerms) do r[k] = can(src, k) end
+    return r
+end, 2)
+
+FR.callback('freeroam:players', function(src)
+    if not can(src, 'teleport') then return false end
+    local list = {}
+    for _, id in ipairs(GetPlayers()) do
+        id = tonumber(id)
+        if id ~= src and FR.bucket(id) == 0 then list[#list + 1] = { id = id, name = GetPlayerName(id) } end
+    end
+    return list
+end, 2)
+
+FR.callback('freeroam:playerCoords', function(src, target)
+    target = FR.int(target, 1)
+    if not target or not can(src, 'teleport') or not inFreeroam(src) or not GetPlayerName(target) or FR.bucket(target) ~= 0 then return false end
+    local c = FR.coords(target)
+    return { x = c.x, y = c.y, z = c.z }
+end, 2)
 
 -- Time and weather -----------------------------------------------------------------------------
 GlobalState.weather = Config.Weather.start

@@ -47,6 +47,30 @@ Config.Vehicles = {
 }
 Config.VehicleCooldown = 20
 
+-- M menu features. true = everyone, a string = players with that ace (e.g. 'fr.admin'), false = off.
+-- Freeroam is PvP: teleport, noclip and god mode default to admins.
+Config.MenuPerms = {
+    spawner = true,          -- spawn any vehicle by class or model name (otherwise only Config.Vehicles)
+    vehicle = true,          -- repair, clean, flip, delete
+    teleport = 'fr.admin',   -- to waypoint, player, location
+    noclip = 'fr.admin',
+    player = 'fr.admin',     -- god mode, invisible, heal
+}
+Config.Spawner = {
+    cooldown = 5,
+    -- Never spawnable from the menu (weaponized). Lowercase model names.
+    blacklist = { 'lazer', 'hydra', 'strikeforce', 'oppressor', 'oppressor2', 'khanjali', 'rhino', 'apc', 'savage', 'hunter',
+        'akula', 'annihilator2', 'valkyrie', 'valkyrie2', 'deluxo', 'scramjet', 'vigilante', 'ruiner2', 'toreador', 'stromberg',
+        'chernobog', 'thruster', 'mule4', 'pounder2', 'menacer', 'insurgent', 'insurgent3', 'technical', 'technical3', 'halftrack',
+        'barrage', 'nightshark', 'trailerlarge', 'avenger', 'avenger2', 'bombushka', 'volatol', 'molotok', 'nokota', 'pyro',
+        'rogue', 'starling', 'seabreeze', 'tula', 'mogul', 'cerberus', 'cerberus2', 'cerberus3', 'bruiser', 'bruiser2', 'bruiser3',
+        'scarab', 'scarab2', 'scarab3', 'zr380', 'zr3802', 'zr3803', 'imperator', 'imperator2', 'imperator3', 'dominator4',
+        'dominator5', 'dominator6', 'issi4', 'issi5', 'issi6', 'slamvan4', 'slamvan5', 'slamvan6', 'deathbike', 'deathbike2',
+        'deathbike3', 'monster3', 'monster4', 'monster5', 'brutus', 'brutus2', 'brutus3', 'impaler2', 'impaler3', 'impaler4',
+        'tampa3', 'dune3', 'boxville5', 'blazer5', 'phantom2', 'kosatka', 'patrolboat', 'dinghy5', 'annihilator', 'buzzard',
+        'raiju', 'conada2', 'jb7002', 'minitank', 'champion', 'buffalo4' },
+}
+
 Config.Emotes = {
     { label = 'Wave', dict = 'friends@frj@ig_1', anim = 'wave_a', flag = 48 },
     { label = 'Salute', dict = 'mp_player_int_uppersalute', anim = 'mp_player_int_salute', flag = 48 },
@@ -146,5 +170,15 @@ Config.Strings = {
     menuEmotesDesc = 'Use Left/Right to pick an emote.',
     menuAppearance = 'Edit appearance', menuHouse = 'Apartment', menuWardrobe = 'Wardrobe', menuLeaveHouse = 'Leave apartment',
     myApartment = 'My apartment',
+    menuSpawner = 'Vehicle spawner', menuSpawnerDesc = 'Spawn any vehicle by class or model name.',
+    menuSpawnName = 'Spawn by model name', menuSpawnNameDesc = 'Type a model name (e.g. adder) and press Enter.',
+    menuQuick = 'Quick spawn', menuVehOptions = 'Vehicle options', menuVehOptionsDesc = 'Repair, clean, flip or delete your current vehicle.',
+    menuClean = 'Clean vehicle', menuDelete = 'Delete vehicle',
+    menuTeleport = 'Teleport', menuTeleportDesc = 'Waypoint, players and locations.',
+    menuTpWaypoint = 'Teleport to waypoint', menuTpPlayer = 'Teleport to player', menuTpLocation = 'Locations',
+    menuNoclip = 'Noclip', menuNoclipDesc = 'WASD move, Space/Ctrl up/down, Shift faster. Key: F2.',
+    menuPlayer = 'Player options', menuGod = 'God mode', menuInvisible = 'Invisible', menuHeal = 'Heal and armor',
+    noWaypoint = 'Set a waypoint first.', badModel = 'Unknown vehicle model.', blockedModel = 'That vehicle is not allowed.',
+    noPlayers = 'No other players',
     on = 'On', off = 'Off',
 }

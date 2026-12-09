@@ -446,8 +446,9 @@ document.addEventListener('click', e => {
 });
 document.addEventListener('change', e => { const el = e.target.closest('[data-act]'); if (el) Changes[el.dataset.act]?.(el); });
 
-// Interaction menu, vMenu/NativeUI style. Items: {label, desc, right, call, local, data, items, close, check, list, idx}
-// check: checkbox row, sends data.on = !check and flips on success. list: [{label, data}] cycled with Left/Right, Enter sends the option's data.
+// Generic list menu (interaction menu, choices). Items: {label, desc, right, call, local, data, items, close, check, list, idx, input}
+// check: toggle row, sends data.on = !check and flips on success. list: [{label, data}] cycled with Left/Right, Enter sends the option's data.
+// input: text row (value is the placeholder), Enter sends data.text.
 const Menu = {
     stack: [],
     get m() { return this.stack[this.stack.length - 1]; },
@@ -455,15 +456,17 @@ const Menu = {
     render() {
         const m = this.m;
         if (!m) return;
-        const n = m.items.length, it = m.items[m.sel];
+        const it = m.items[m.sel];
         const right = x => x.check !== undefined ? `<i class="check ${x.check ? 'on' : ''}"></i>`
-            : x.list ? `<span class="opt"><b data-dir="-1">‹</b>${esc(x.list[x.idx ?? 0]?.label)}<b data-dir="1">›</b></span>`
+            : x.list ? `<span class="opt right"><b data-dir="-1">‹</b>${esc(x.list[x.idx ?? 0]?.label)}<b data-dir="1">›</b></span>`
+            : x.input !== undefined ? `<input class="menu-input" placeholder="${esc(x.input)}" value="${esc(x.text ?? '')}">`
             : `<span class="right">${esc(x.right ?? (x.items ? '›' : ''))}</span>`;
-        $('#menu-panel').innerHTML = `<div class="vm-banner">${esc(this.stack[0].title)}</div>
-            <div class="vm-sub"><span>${esc(m.title)}</span><span>${n ? m.sel + 1 : 0} / ${n}</span></div>
-            <div class="vm-items">${m.items.map((x, i) => `<div class="item ${i === m.sel ? 'sel' : ''} ${x.call || x.local || x.items || x.list ? '' : 'off'}" data-i="${i}"><span>${esc(x.label)}</span>${right(x)}</div>`).join('')}</div>
-            ${it?.desc ? `<div class="vm-desc">${esc(it.desc)}</div>` : ''}`;
-        $('#menu-panel .item.sel')?.scrollIntoView({ block: 'nearest' });
+        $('#menu-panel').innerHTML = `<div class="menu-head row spread"><h3>${esc(m.title)}</h3><span class="muted small">${m.items.length ? m.sel + 1 : 0}/${m.items.length}</span></div>
+            <div class="menu-items">${m.items.map((x, i) => `<div class="item ${i === m.sel ? 'sel' : ''} ${x.call || x.local || x.items ? '' : 'off'}" data-i="${i}"><span>${esc(x.label)}</span>${right(x)}</div>`).join('')}</div>
+            <div class="menu-desc">${esc(it?.desc || '')}</div>`;
+        const sel = $('#menu-panel .item.sel');
+        sel?.scrollIntoView({ block: 'nearest' });
+        sel?.querySelector('input')?.focus();
     },
     move(d) { const m = this.m, n = m?.items.length; if (!n) return; m.sel = (m.sel + d + n) % n; sound('hover'); this.render(); },
     cycle(d) {
@@ -480,11 +483,14 @@ const Menu = {
         if (it.items) { sound('click'); return this.push({ title: it.label, items: it.items }); }
         if (!it.call && !it.local) return sound('error');
         sound('click');
-        const data = it.list ? it.list[it.idx ?? 0]?.data : it.check !== undefined ? { ...it.data, on: !it.check } : it.data;
+        const data = it.list ? it.list[it.idx ?? 0]?.data
+            : it.check !== undefined ? { ...it.data, on: !it.check }
+            : it.input !== undefined ? { ...it.data, text: it.text ?? '' } : it.data;
         const r = it.call ? await call(it.call, data) : await local(it.local, data);
         if (r && r.items) return this.push(r);
         if (r && it.check !== undefined) { it.check = !it.check; this.render(); }
-        if (it.close) closeLayer('menu');
+        if (r && it.close) closeLayer('menu');
+        else if (!r) sound('error');
     },
     back() { sound('back'); if (this.stack.length > 1) { this.stack.pop(); this.render(); } else closeLayer('menu'); },
 };
@@ -492,6 +498,7 @@ Views.menu = {
     open(d) { Menu.stack = []; Menu.push(d); },
     key(e) {
         const k = e.key;
+        if (e.target.matches('input') && !['ArrowUp', 'ArrowDown', 'Enter', 'Escape'].includes(k)) return; // typing
         if (k === 'ArrowDown' || k === 'ArrowUp') { Menu.move(k === 'ArrowDown' ? 1 : -1); return true; }
         if (k === 'ArrowLeft' || k === 'ArrowRight') return Menu.cycle(k === 'ArrowRight' ? 1 : -1);
         if (k === 'Enter') { Menu.activate(Menu.m?.sel); return true; }
@@ -503,9 +510,11 @@ $('#menu-panel').addEventListener('click', e => {
     const it = e.target.closest('.item');
     if (!it) return;
     Menu.m.sel = +it.dataset.i;
+    if (e.target.matches('input')) return Menu.render();
     const dir = e.target.closest('[data-dir]');
     if (dir) Menu.cycle(+dir.dataset.dir); else Menu.activate(Menu.m.sel);
 });
+$('#menu-panel').addEventListener('input', e => { const it = Menu.m?.items[+e.target.closest('.item').dataset.i]; if (it) it.text = e.target.value; });
 $('#menu-panel').addEventListener('wheel', e => Menu.move(Math.sign(e.deltaY)));
 
 // Spawn picker: list on the right; the game camera flies over whichever point is selected --------------
