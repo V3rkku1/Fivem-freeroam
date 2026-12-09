@@ -12,7 +12,7 @@ Standalone FiveM server base: freeroam core with selectable gamemodes, a GTA Onl
 
 ## Install manually
 
-1. **Server:** get the latest FXServer artifacts and a `server-data` folder (cfx default resources: `sessionmanager`, `chat`, `hardcap`).
+1. **Server:** get the latest FXServer artifacts and a `server-data` folder (cfx default resources: `chat`).
 2. **Resources:** copy `resources/*` from this repo into `server-data/resources/`, keeping the `[core]`, `[data]`, … folders.
 3. **oxmysql:** install [oxmysql](https://github.com/overextended/oxmysql/releases) into `resources/`.
 4. **Database:** create an empty MySQL/MariaDB database, for example `fivem`. Tables are created on first start by `fr_data`, from the migrations listed in `[data]/fr_data/server.lua`. Applied migrations are tracked, so restarts are safe. To change the schema, add a new numbered `.sql` file and append its name to that list.

@@ -9,7 +9,7 @@ author: V3rkku1
 description: Standalone freeroam base with gamemodes, garages and NUI hub (oxmysql, OneSync).
 
 tasks:
-  # cfx default resources (sessionmanager, chat, hardcap)
+  # cfx default resources (chat)
   - action: download_github
     src: https://github.com/citizenfx/cfx-server-data
     subpath: resources

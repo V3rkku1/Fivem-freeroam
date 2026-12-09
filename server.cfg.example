@@ -17,9 +17,7 @@ set onesync on
 set mysql_connection_string "mysql://fivem:CHANGE_ME@127.0.0.1/fivem?charset=utf8mb4"
 
 # Default cfx resources (no spawnmanager / basic-gamemode: fr_core handles spawning)
-ensure sessionmanager
 ensure chat
-ensure hardcap
 
 # Stack, in dependency order
 ensure oxmysql
