@@ -52,6 +52,32 @@ local function change(c, value, props)
         return c.price, function() props.extras = props.extras or {}; props.extras[tostring(math.abs(v))] = v > 0 end
     elseif c.kind == 'repair' then
         return c.price, function() end
+    elseif c.kind == 'paintType' then
+        local v = FR.int(value, 0, #c.labels - 1)
+        if not v then return end
+        return c.price, function() props.paintType = v end
+    elseif c.kind == 'xenonColor' then
+        local v = FR.int(value, -1, #c.labels - 1)
+        if not v then return end
+        return v < 0 and 0 or c.price, function() props.xenonColor = v < 0 and 255 or v; if v >= 0 then props.xenon = true end end
+    elseif c.kind == 'neon' then
+        local v = FR.int(value, 0, #MS.neon - 1)
+        if not v then return end
+        return v == 0 and 0 or c.price, function()
+            props.neon = MS.neon[v + 1]
+            if v > 0 and not props.neonColor then props.neonColor = MS.rgb[1].rgb end
+        end
+    elseif c.kind == 'rgb' then
+        local v = FR.int(value, c.key == 'smoke' and -1 or 0, #MS.rgb - 1)
+        if not v then return end
+        local col = MS.rgb[v + 1]
+        return col and c.price or 0, function()
+            if c.key == 'smoke' then props.smoke = col and col.rgb or false
+            else props.neonColor = col.rgb end
+        end
+    elseif c.kind == 'icolor' then
+        if not PALETTE[value] then return end
+        return c.price, function() props[c.key] = value end
     end
 end
 

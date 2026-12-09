@@ -21,6 +21,9 @@ function D.onTick(m)
             p.score = p.score + 1
         end
     end)
+    if m.botTeam and GM.botsIn(m, z) > 0 and not present[m.botTeam] then
+        present[m.botTeam] = true; n = n + 1; holder = m.botTeam
+    end
     local status = n == 0 and D.text.empty or n > 1 and D.text.contested or D.text.holds:format(m:teamLabel(holder))
     if n == 1 then
         m:addScore(holder, 1)

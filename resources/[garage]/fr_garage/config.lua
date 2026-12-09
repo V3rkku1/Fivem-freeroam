@@ -69,6 +69,7 @@ Config.Impound = {
 Config.Dealer = {
     preview = vector4(-44.5, -1097.5, 26.0, 120.0),    -- Premium Deluxe showroom floor
     camera = vector3(-49.5, -1102.0, 27.6),
+    showroom = vector3(-56.5, -1096.6, 26.4),                -- walk-in marker + map blip
     testDrive = { time = 60, start = vector4(-1336.0, -3044.0, 13.9, 240.0), cooldown = 120 },
     categories = {
         { id = 'super', label = 'Super' }, { id = 'sports', label = 'Sports' }, { id = 'muscle', label = 'Muscle' },
@@ -113,7 +114,8 @@ Config.Dealer = {
     },
 }
 
--- Mod shop (drive-in zones). price for level i (0-based) = base + step * i. Stock (-1) is free.
+-- Mod shop (Los Santos Customs, drive-in zones). price for level i (0-based) = base + step * i. Stock (-1) is free.
+-- group = menu section; cam = camera angle while previewing (front, rear, side, wheel, interior, top).
 Config.ModShop = {
     zones = {
         vector3(-337.4, -136.9, 38.6), vector3(-1155.5, -2007.2, 12.7), vector3(731.8, -1088.8, 21.7),
@@ -121,45 +123,90 @@ Config.ModShop = {
     },
     radius = 6.0,
     categories = {
-        { id = 'repair', label = 'Repair', kind = 'repair', price = 500 },
-        { id = 'engine', label = 'Engine', kind = 'mod', mod = 11, base = 4000, step = 5000 },
-        { id = 'brakes', label = 'Brakes', kind = 'mod', mod = 12, base = 2000, step = 3000 },
-        { id = 'transmission', label = 'Transmission', kind = 'mod', mod = 13, base = 3000, step = 4000 },
-        { id = 'suspension', label = 'Suspension', kind = 'mod', mod = 15, base = 1000, step = 1500 },
-        { id = 'armor', label = 'Armor', kind = 'mod', mod = 16, base = 2500, step = 3000 },
-        { id = 'turbo', label = 'Turbo', kind = 'toggle', key = 'turbo', price = 15000 },
-        { id = 'xenon', label = 'Xenon lights', kind = 'toggle', key = 'xenon', price = 2500 },
-        { id = 'spoiler', label = 'Spoiler', kind = 'mod', mod = 0, base = 1000, step = 500 },
-        { id = 'fbumper', label = 'Front bumper', kind = 'mod', mod = 1, base = 800, step = 400 },
-        { id = 'rbumper', label = 'Rear bumper', kind = 'mod', mod = 2, base = 800, step = 400 },
-        { id = 'skirts', label = 'Side skirts', kind = 'mod', mod = 3, base = 700, step = 300 },
-        { id = 'exhaust', label = 'Exhaust', kind = 'mod', mod = 4, base = 600, step = 300 },
-        { id = 'frame', label = 'Roll cage', kind = 'mod', mod = 5, base = 900, step = 400 },
-        { id = 'grille', label = 'Grille', kind = 'mod', mod = 6, base = 500, step = 250 },
-        { id = 'hood', label = 'Hood', kind = 'mod', mod = 7, base = 700, step = 350 },
-        { id = 'fender', label = 'Fender', kind = 'mod', mod = 8, base = 600, step = 300 },
-        { id = 'roof', label = 'Roof', kind = 'mod', mod = 10, base = 600, step = 300 },
-        { id = 'horn', label = 'Horn', kind = 'mod', mod = 14, base = 300, step = 100 },
-        { id = 'wheeltype', label = 'Wheel type', kind = 'wheelType', price = 1000,
+        -- Performance
+        { id = 'repair', group = 'Performance', label = 'Repair', kind = 'repair', price = 500 },
+        { id = 'engine', group = 'Performance', label = 'Engine', kind = 'mod', mod = 11, base = 4000, step = 5000, cam = 'front' },
+        { id = 'brakes', group = 'Performance', label = 'Brakes', kind = 'mod', mod = 12, base = 2000, step = 3000, cam = 'wheel' },
+        { id = 'transmission', group = 'Performance', label = 'Transmission', kind = 'mod', mod = 13, base = 3000, step = 4000 },
+        { id = 'suspension', group = 'Performance', label = 'Suspension', kind = 'mod', mod = 15, base = 1000, step = 1500, cam = 'side' },
+        { id = 'armor', group = 'Performance', label = 'Armor', kind = 'mod', mod = 16, base = 2500, step = 3000 },
+        { id = 'turbo', group = 'Performance', label = 'Turbo', kind = 'toggle', key = 'turbo', price = 15000, cam = 'front' },
+        { id = 'bptires', group = 'Performance', label = 'Bulletproof tires', kind = 'toggle', key = 'bpTires', price = 25000, cam = 'wheel' },
+        -- Body
+        { id = 'spoiler', group = 'Bodywork', label = 'Spoiler', kind = 'mod', mod = 0, base = 1000, step = 500, cam = 'rear' },
+        { id = 'fbumper', group = 'Bodywork', label = 'Front bumper', kind = 'mod', mod = 1, base = 800, step = 400, cam = 'front' },
+        { id = 'rbumper', group = 'Bodywork', label = 'Rear bumper', kind = 'mod', mod = 2, base = 800, step = 400, cam = 'rear' },
+        { id = 'skirts', group = 'Bodywork', label = 'Side skirts', kind = 'mod', mod = 3, base = 700, step = 300, cam = 'side' },
+        { id = 'exhaust', group = 'Bodywork', label = 'Exhaust', kind = 'mod', mod = 4, base = 600, step = 300, cam = 'rear' },
+        { id = 'frame', group = 'Bodywork', label = 'Roll cage', kind = 'mod', mod = 5, base = 900, step = 400, cam = 'interior' },
+        { id = 'grille', group = 'Bodywork', label = 'Grille', kind = 'mod', mod = 6, base = 500, step = 250, cam = 'front' },
+        { id = 'hood', group = 'Bodywork', label = 'Hood', kind = 'mod', mod = 7, base = 700, step = 350, cam = 'front' },
+        { id = 'fender', group = 'Bodywork', label = 'Fender', kind = 'mod', mod = 8, base = 600, step = 300, cam = 'side' },
+        { id = 'roof', group = 'Bodywork', label = 'Roof', kind = 'mod', mod = 10, base = 600, step = 300, cam = 'top' },
+        { id = 'livery', group = 'Bodywork', label = 'Livery', kind = 'livery', price = 2500, cam = 'side' },
+        { id = 'liverymod', group = 'Bodywork', label = 'Livery (custom)', kind = 'mod', mod = 48, base = 2500, step = 250, cam = 'side' },
+        { id = 'extras', group = 'Bodywork', label = 'Extras', kind = 'extra', price = 300, cam = 'side' },
+        -- Wheels
+        { id = 'wheeltype', group = 'Wheels', label = 'Wheel type', kind = 'wheelType', price = 1000, cam = 'wheel',
           labels = { 'Sport', 'Muscle', 'Lowrider', 'SUV', 'Offroad', 'Tuner', 'Bike', 'High End', "Benny's Original", "Benny's Bespoke", 'Open Wheel', 'Street', 'Track' } },
-        { id = 'wheels', label = 'Wheels', kind = 'mod', mod = 23, base = 1200, step = 150 },
-        { id = 'livery', label = 'Livery', kind = 'livery', price = 2500 },
-        { id = 'primary', label = 'Primary color', kind = 'color', slot = 1, price = 1500 },
-        { id = 'secondary', label = 'Secondary color', kind = 'color', slot = 2, price = 1000 },
-        { id = 'pearl', label = 'Pearlescent', kind = 'color', slot = 3, price = 2000 },
-        { id = 'wheelcolor', label = 'Wheel color', kind = 'color', slot = 4, price = 800 },
-        { id = 'tint', label = 'Window tint', kind = 'tint', price = 600,
+        { id = 'wheels', group = 'Wheels', label = 'Rims', kind = 'mod', mod = 23, base = 1200, step = 150, cam = 'wheel' },
+        { id = 'customtires', group = 'Wheels', label = 'Custom tires', kind = 'toggle', key = 'customTires', price = 2500, cam = 'wheel' },
+        { id = 'smoke', group = 'Wheels', label = 'Tire smoke', kind = 'rgb', key = 'smoke', price = 2000, cam = 'wheel' },
+        -- Respray
+        { id = 'painttype', group = 'Respray', label = 'Paint type', kind = 'paintType', price = 1000, cam = 'side',
+          labels = { 'Normal', 'Metallic', 'Pearlescent', 'Matte', 'Brushed metal', 'Chrome' } },
+        { id = 'primary', group = 'Respray', label = 'Primary color', kind = 'color', slot = 1, price = 1500, cam = 'side' },
+        { id = 'secondary', group = 'Respray', label = 'Secondary color', kind = 'color', slot = 2, price = 1000, cam = 'side' },
+        { id = 'pearl', group = 'Respray', label = 'Pearlescent', kind = 'color', slot = 3, price = 2000, cam = 'side' },
+        { id = 'wheelcolor', group = 'Respray', label = 'Rim color', kind = 'color', slot = 4, price = 800, cam = 'wheel' },
+        -- Lights
+        { id = 'xenon', group = 'Lights', label = 'Xenon headlights', kind = 'toggle', key = 'xenon', price = 2500, cam = 'front' },
+        { id = 'xenoncolor', group = 'Lights', label = 'Headlight color', kind = 'xenonColor', price = 1500, cam = 'front',
+          labels = { 'White', 'Blue', 'Electric blue', 'Mint green', 'Lime green', 'Yellow', 'Golden shower', 'Orange', 'Red', 'Pony pink', 'Hot pink', 'Purple', 'Blacklight' } },
+        { id = 'neon', group = 'Lights', label = 'Neon layout', kind = 'neon', price = 6000, cam = 'top',
+          labels = { 'None', 'Front', 'Back', 'Sides', 'Front and back', 'Front, back and sides' } },
+        { id = 'neoncolor', group = 'Lights', label = 'Neon color', kind = 'rgb', key = 'neonColor', price = 1500, cam = 'top' },
+        -- Interior
+        { id = 'interiorcolor', group = 'Interior', label = 'Interior color', kind = 'icolor', key = 'interior', price = 900, cam = 'interior' },
+        { id = 'dashcolor', group = 'Interior', label = 'Dashboard color', kind = 'icolor', key = 'dashboard', price = 900, cam = 'interior' },
+        { id = 'trim', group = 'Interior', label = 'Trim', kind = 'mod', mod = 27, base = 800, step = 200, cam = 'interior' },
+        { id = 'dashboard', group = 'Interior', label = 'Dashboard', kind = 'mod', mod = 29, base = 800, step = 200, cam = 'interior' },
+        { id = 'seats', group = 'Interior', label = 'Seats', kind = 'mod', mod = 32, base = 900, step = 250, cam = 'interior' },
+        { id = 'steering', group = 'Interior', label = 'Steering wheel', kind = 'mod', mod = 33, base = 600, step = 150, cam = 'interior' },
+        { id = 'shifter', group = 'Interior', label = 'Shift lever', kind = 'mod', mod = 34, base = 400, step = 100, cam = 'interior' },
+        -- Plates, windows, horn
+        { id = 'tint', group = 'Plates and more', label = 'Window tint', kind = 'tint', price = 600, cam = 'side',
           labels = { 'None', 'Pure black', 'Dark smoke', 'Light smoke', 'Stock', 'Limo', 'Green' } },
-        { id = 'plate', label = 'Plate style', kind = 'plate', price = 400,
+        { id = 'plate', group = 'Plates and more', label = 'Plate style', kind = 'plate', price = 400, cam = 'rear',
           labels = { 'Blue on white 1', 'Yellow on black', 'Yellow on blue', 'Blue on white 2', 'Blue on white 3', 'Yankton' } },
-        { id = 'extras', label = 'Extras', kind = 'extra', price = 300 },
+        { id = 'horn', group = 'Plates and more', label = 'Horn', kind = 'mod', mod = 14, base = 300, step = 100 },
     },
-    -- Respray palette (GTA color indexes).
+    -- Neon layouts: { left, right, front, back }
+    neon = {
+        { false, false, false, false }, { false, false, true, false }, { false, false, false, true },
+        { true, true, false, false }, { false, false, true, true }, { true, true, true, true },
+    },
+    -- Light colors for neon and tire smoke.
+    rgb = {
+        { label = 'White', rgb = { 255, 255, 255 }, hex = '#ffffff' }, { label = 'Blue', rgb = { 2, 21, 255 }, hex = '#0215ff' },
+        { label = 'Electric blue', rgb = { 3, 83, 255 }, hex = '#0353ff' }, { label = 'Mint green', rgb = { 0, 255, 140 }, hex = '#00ff8c' },
+        { label = 'Lime green', rgb = { 94, 255, 1 }, hex = '#5eff01' }, { label = 'Yellow', rgb = { 255, 255, 0 }, hex = '#ffff00' },
+        { label = 'Golden shower', rgb = { 255, 150, 0 }, hex = '#ff9600' }, { label = 'Orange', rgb = { 255, 62, 0 }, hex = '#ff3e00' },
+        { label = 'Red', rgb = { 255, 1, 1 }, hex = '#ff0101' }, { label = 'Pony pink', rgb = { 255, 50, 100 }, hex = '#ff3264' },
+        { label = 'Hot pink', rgb = { 255, 5, 190 }, hex = '#ff05be' }, { label = 'Purple', rgb = { 35, 1, 255 }, hex = '#2301ff' },
+        { label = 'Blacklight', rgb = { 15, 3, 255 }, hex = '#0f03ff' },
+    },
+    -- Respray palette (GTA color indexes) with an approximate swatch.
     palette = {
-        { id = 0, label = 'Black' }, { id = 111, label = 'White' }, { id = 4, label = 'Silver' }, { id = 5, label = 'Blue silver' },
-        { id = 27, label = 'Red' }, { id = 35, label = 'Candy red' }, { id = 38, label = 'Orange' }, { id = 89, label = 'Yellow' },
-        { id = 53, label = 'Green' }, { id = 92, label = 'Lime' }, { id = 64, label = 'Blue' }, { id = 70, label = 'Bright blue' },
-        { id = 145, label = 'Purple' }, { id = 135, label = 'Hot pink' }, { id = 120, label = 'Chrome' }, { id = 158, label = 'Gold' },
+        { id = 0, label = 'Black', hex = '#0d1116' }, { id = 1, label = 'Graphite', hex = '#1c1d21' }, { id = 111, label = 'White', hex = '#f0f0f0' },
+        { id = 4, label = 'Silver', hex = '#b5b9bd' }, { id = 5, label = 'Blue silver', hex = '#99a1ad' }, { id = 7, label = 'Shadow silver', hex = '#5f6669' },
+        { id = 27, label = 'Red', hex = '#c00e1a' }, { id = 35, label = 'Candy red', hex = '#9a0c0c' }, { id = 30, label = 'Blaze red', hex = '#f21f24' },
+        { id = 38, label = 'Orange', hex = '#f78616' }, { id = 89, label = 'Yellow', hex = '#f5d80d' }, { id = 88, label = 'Taxi yellow', hex = '#ffcf20' },
+        { id = 53, label = 'Green', hex = '#155c2d' }, { id = 92, label = 'Lime', hex = '#98d223' }, { id = 55, label = 'Lime green', hex = '#66b81f' },
+        { id = 64, label = 'Blue', hex = '#2354a1' }, { id = 70, label = 'Bright blue', hex = '#0b9cf1' }, { id = 62, label = 'Midnight blue', hex = '#0d1a33' },
+        { id = 145, label = 'Purple', hex = '#621276' }, { id = 135, label = 'Hot pink', hex = '#f21f99' }, { id = 137, label = 'Salmon pink', hex = '#df5891' },
+        { id = 96, label = 'Chocolate', hex = '#4a301e' }, { id = 120, label = 'Chrome', hex = '#d8d8d8' }, { id = 158, label = 'Gold', hex = '#c2944f' },
+        { id = 117, label = 'Brushed steel', hex = '#6a7378' }, { id = 12, label = 'Matte black', hex = '#13181f' }, { id = 131, label = 'Matte white', hex = '#fcf9f1' },
     },
 }
 
@@ -186,4 +233,6 @@ Config.Strings = {
     stock = 'Stock', on = 'On', off = 'Off', level = 'Level %s', extraOn = 'Extra %s on', extraOff = 'Extra %s off', livery = 'Livery %s',
     noneAvailable = 'Nothing available', reason_abandoned = 'abandoned', reason_seized = 'seized by police',
     yourVehicle = 'Personal vehicle', other = 'Other',
+    showroom = 'Premium Deluxe Motorsport', openDealer = 'Press ~INPUT_CONTEXT~ to browse vehicles',
+    lscBlip = 'Los Santos Customs', notPersonal = 'Los Santos Customs only works on your personal vehicle. Buy one at the dealer, then request it (M > Personal vehicle).',
 }

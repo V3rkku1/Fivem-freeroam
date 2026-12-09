@@ -4,6 +4,14 @@ Config.Countdown = 15         -- s once minPlayers is reached (modes may overrid
 Config.FullCountdown = 5      -- s once the lobby is full
 Config.RespawnDelay = 4000    -- ms default respawn
 
+-- Practice: private lobby that starts with 1 player; modes with a `bots` table get AI opponents.
+Config.Practice = {
+    countdown = 3,
+    models = { 'g_m_y_lost_01', 'g_m_y_mexgoon_02', 'g_m_y_ballaeast_01', 's_m_y_blackops_01', 'g_m_m_armgoon_01', 'g_m_y_salvagoon_01' },
+    accuracy = 35,           -- 0-100
+    respawn = 5,             -- s before a dead bot is replaced
+}
+
 -- Default rewards; a mode's `rewards` table overrides any key.
 Config.Rewards = {
     win = { xp = 500, money = 5000 },
@@ -22,7 +30,7 @@ Config.Strings = {
     partyJoined = '%s joined the party.', partyFull = 'Party is full.', partyLeft = '%s left the party.',
     inviteSent = 'Invite sent to %s', matchStarting = '%s starting on %s', youAre = 'You are %s',
     teamWin = '%s win!', playerWin = '%s wins!', draw = 'Draw', respawnIn = 'Respawning…',
-    eliminated = 'Eliminated', spectating = 'Spectating',
+    eliminated = 'Eliminated', spectating = 'Spectating', practice = 'Practice: %s (no rewards)', bot = 'Bot',
 }
 
 -- Filled by modes/*/config.lua

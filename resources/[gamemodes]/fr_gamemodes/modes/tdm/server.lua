@@ -8,11 +8,18 @@ end
 
 function D.onPlayerDeath(m, src, killer)
     m.data.dead[src] = true
-    if killer then
-        local team = m.players[killer].team
+    local team = killer and m.players[killer].team or (not killer and m.botTeam)
+    if team then
         m:addScore(team, 1)
         if m.scores[team] >= D.scoreLimit then m:finish(team) end
     end
+end
+
+-- Practice: the player killed an AI bot.
+function D.onBotKill(m, src)
+    local team = m.players[src].team
+    m:addScore(team, 1)
+    if m.scores[team] >= D.scoreLimit then m:finish(team) end
 end
 
 function D.onPlayerLeave(m, src) m.data.dead[src] = nil end

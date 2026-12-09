@@ -5,6 +5,7 @@ Modes.ffa = {
     killLimit = 25, respawnDelay = 3000,
     weapons = { { name = 'WEAPON_ASSAULTRIFLE', ammo = 600 }, { name = 'WEAPON_PUMPSHOTGUN', ammo = 60 }, { name = 'WEAPON_PISTOL', ammo = 200 } },
     armor = 25,
+    bots = { count = 7 },   -- practice opponents
     text = { you = 'You', leader = 'Leader', goal = 'First to %s kills' },
     rules = { 'First to 25 kills wins', 'Respawn after 3 seconds at a random point' },
     maps = {

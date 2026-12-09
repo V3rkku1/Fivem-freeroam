@@ -11,10 +11,44 @@ CreateThread(function()
     SetAudioFlag('PoliceScannerDisabled', true)
 end)
 
--- Spawn picker ---------------------------------------------------------------------------------
+-- Spawn picker: a list in the NUI, and an aerial game camera that flies to whichever point is selected.
+local spawnCam, spawnPoints = nil, {}
+
+local function stopSpawnCam()
+    if not spawnCam then return end
+    RenderScriptCams(false, false, 0, true, true)
+    DestroyCam(spawnCam, false)
+    spawnCam = nil
+    ClearFocus()
+end
+
+local function aerial(p)
+    local cam = CreateCamWithParams('DEFAULT_SCRIPTED_CAMERA', p.x - 90.0, p.y - 90.0, p.z + 110.0, 0.0, 0.0, 0.0, 50.0, false, 0)
+    PointCamAtCoord(cam, p.x, p.y, p.z)
+    SetFocusPosAndVel(p.x, p.y, p.z, 0.0, 0.0, 0.0)
+    if spawnCam then
+        local old = spawnCam
+        SetCamActiveWithInterp(cam, old, 1200, 1, 1)
+        SetTimeout(1300, function() DestroyCam(old, false) end)
+    else
+        SetCamActive(cam, true)
+        RenderScriptCams(true, false, 0, true, true)
+    end
+    spawnCam = cam
+end
+
 local function pickSpawn(required)
     local points = {}
-    for _, s in ipairs(Config.Spawns) do points[#points + 1] = { name = s.name, desc = s.desc, x = s.coords.x, y = s.coords.y } end
+    for i, s in ipairs(Config.Spawns) do
+        points[#points + 1] = { name = s.name, desc = s.desc, index = i, x = s.coords.x, y = s.coords.y, z = s.coords.z }
+    end
+    if GetResourceState('fr_housing') == 'started' then
+        for _, h in ipairs(FR.await('house:mine') or {}) do
+            table.insert(points, 1, { name = h.label, desc = S.myApartment, house = h.id, x = h.x, y = h.y, z = h.z, home = true })
+        end
+    end
+    spawnPoints = points
+    aerial(points[1])
     TriggerEvent('fr_ui:open', 'spawn', { points = points, required = required })
 end
 RegisterNetEvent('fr_freeroam:pickSpawn', pickSpawn)
@@ -26,10 +60,23 @@ end)
 
 AddEventHandler('fr_ui:nui:freeroam:openSpawn', function(_, cb) pickSpawn(IsEntityDead(PlayerPedId())); cb(true) end)
 
-AddEventHandler('fr_ui:nui:freeroam:spawn', function(data, cb)
-    local c = FR.await('freeroam:spawn', data.index)
-    if not c then return cb(false) end
+AddEventHandler('fr_ui:nui:freeroam:spawnFocus', function(data, cb)
+    local p = spawnPoints[FR.int(data.i, 0, #spawnPoints - 1) and data.i + 1 or 0]
+    if p and spawnCam then aerial(p) end
     cb(true)
+end)
+
+AddEventHandler('fr_ui:closed', function(layer) if layer == 'spawn' then stopSpawnCam() end end)
+
+AddEventHandler('fr_ui:nui:freeroam:spawn', function(data, cb)
+    local p = spawnPoints[FR.int(data.i, 0, #spawnPoints - 1) and data.i + 1 or 0]
+    if not p then return cb(false) end
+    local c = FR.await('freeroam:spawn', { index = p.index, house = p.house })
+    if not c then return cb(false) end
+    DoScreenFadeOut(250)
+    FR.waitFor(IsScreenFadedOut, 1000)
+    cb(true)
+    stopSpawnCam()
     exports.fr_core:spawn(c, { ground = true })
     FR.await('freeroam:spawned')
     if firstSpawn then
@@ -53,6 +100,16 @@ local function buildMenu()
         tools[#tools + 1] = { label = S.menuFlip, ['local'] = 'freeroam:vehtool', data = { action = 'flip' }, close = true }
         items[#items + 1] = { label = S.menuTools, items = tools }
         items[#items + 1] = { label = S.menuSpawn, ['local'] = 'freeroam:openSpawn', close = true }
+    end
+    local house = LocalPlayer.state.house
+    if house then
+        items[#items + 1] = { label = S.menuHouse, items = {
+            { label = S.menuWardrobe, ['local'] = 'creator:open', data = { tabs = { 'apparel', 'hair' } }, close = true },
+            { label = S.menuLeaveHouse, call = 'house:leave', close = true },
+        } }
+    end
+    if inFreeroam or house then
+        items[#items + 1] = { label = S.menuAppearance, ['local'] = 'creator:open', data = {}, close = true }
     end
     local emotes = { { label = S.menuStopEmote, ['local'] = 'freeroam:emote', data = { index = 0 } } }
     for i, e in ipairs(Config.Emotes) do emotes[#emotes + 1] = { label = e.label, ['local'] = 'freeroam:emote', data = { index = i } } end

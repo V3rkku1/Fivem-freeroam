@@ -1,5 +1,5 @@
 Modes.lts = {
-    id = 'lts', order = 6, name = 'Last Team Standing', icon = '⛉', hue = 150,
+    id = 'lts', order = 6, name = 'Last Team Standing', icon = '🛡', hue = 150,
     description = 'No respawns. The zone shrinks. Last team alive wins.',
     minPlayers = 2, maxPlayers = 16, duration = 480, lateJoin = false,
     teams = {

@@ -23,7 +23,8 @@ const S = { profile: null, layers: [], tab: 'freeroam', keys: {}, tok: 0, gsub: 
 const LAYERS = {
     hub: { focus: true, blur: true },
     menu: { focus: true },
-    spawn: { focus: true, blur: true },
+    spawn: { focus: true },
+    creator: { focus: true },
     dealer: { focus: true },
     modshop: { focus: true },
     results: { focus: true, blur: true },
@@ -69,10 +70,19 @@ const On = {
     open: d => openLayer(d.layer, d.data),
     close: d => closeLayer(d.layer),
     toggle: d => isOpen(d.layer) ? closeLayer(d.layer) : openLayer(d.layer, d.data),
-    profile: p => { S.profile = p; renderTop(); if (isOpen('hub') && ['profile', 'settings'].includes(S.tab)) renderTab(); },
+    profile: p => {
+        const old = S.profile;
+        S.profile = p;
+        renderTop();
+        if (old && old.id === p.id) {
+            if (p.xp > old.xp) rankBar(old, p);
+            if (p.money !== old.money) cashPop(old.money, p.money);
+        }
+        if (isOpen('hub') && ['profile', 'settings'].includes(S.tab)) renderTab();
+    },
     notify: d => toast(d.text, d.kind),
     announce: d => toast(`<b>${esc(d.title)}</b><br>${esc(d.text)}`, 'warn', 9000, true),
-    levelup: d => { toast(t('levelUp', d.level), 'level', 6000); sound('buy'); },
+    levelup: d => { shard(t('rankUp'), d.level, t('rankUpSub')); sound('buy'); },
     hud: d => Hud.set(d),
     kill: d => feed(d),
     queue: d => queuePill(d),
@@ -117,11 +127,11 @@ function renderTop() {
     $('#pmoney').textContent = money(p.money);
     const range = Math.max(1, p.xpNext - p.xpCur), cur = p.xp - p.xpCur;
     $('#ring-fg').style.strokeDashoffset = 100 - Math.min(100, cur / range * 100);
-    $('#pxp').textContent = `${cur.toLocaleString()} / ${range.toLocaleString()} ${t('xp')}`;
+    $('#pxp').textContent = `${t('rank')} ${p.level} · ${cur.toLocaleString()} / ${range.toLocaleString()} ${t('xp')}`;
 }
 
 // Hub ----------------------------------------------------------------------------------------------
-const TABS = { freeroam: '◎', gamemodes: '⚑', garage: '⛟', profile: '☺', leaderboards: '★', settings: '⚙', admin: '⛨' };
+const TABS = { freeroam: '◎', gamemodes: '⚑', garage: '🚗', profile: '👤', leaderboards: '★', settings: '⚙', admin: '🛡' };
 Views.hub = {
     open(d) { if (d.tab) S.tab = d.tab; renderNav(); renderTab(); },
     close() { closeDetail(); },
@@ -160,7 +170,9 @@ const Tabs = {
             ${panel(3, `<h3>${t('vehicles')}</h3><p class="muted">${t('vehiclesDesc')}</p><div class="chips">${d.vehicles.map(v =>
                 `<button class="chip" data-act="frVehicle" data-model="${esc(v.model)}">${esc(v.label)}</button>`).join('')}</div>`)}
             ${panel(4, `<h3>${t('loadout')}</h3><p class="muted">${t('loadoutDesc', d.max)}</p><div class="chips" id="loadout">${d.weapons.map(w =>
-                `<button class="chip ${S.loadout.has(w.name) ? 'on' : ''}" data-act="weapon" data-name="${esc(w.name)}">${esc(w.label)}</button>`).join('')}</div>
+                w.rank > d.level
+                    ? `<button class="chip locked" disabled>🔒 ${esc(w.label)} · ${t('rank')} ${w.rank}</button>`
+                    : `<button class="chip ${S.loadout.has(w.name) ? 'on' : ''}" data-act="weapon" data-name="${esc(w.name)}">${esc(w.label)}</button>`).join('')}</div>
                 <div class="row" style="margin-top:1rem"><button class="btn primary" data-act="saveLoadout">${t('save')}</button></div>`, 'wide-col')}
         </div>`;
     },
@@ -182,7 +194,23 @@ const Tabs = {
         const tabs = `<div class="row" style="margin-bottom:1.5rem">
             <button class="chip ${S.gsub === 'vehicles' ? 'on' : ''}" data-act="gsub" data-sub="vehicles">${t('myVehicles')}</button>
             <button class="chip ${S.gsub === 'properties' ? 'on' : ''}" data-act="gsub" data-sub="properties">${t('properties')}</button>
+            <button class="chip ${S.gsub === 'houses' ? 'on' : ''}" data-act="gsub" data-sub="houses">${t('apartments')}</button>
             <button class="chip" data-act="dealer">${t('dealer')}</button></div>`;
+        if (S.gsub === 'houses') {
+            const d = await call('house:list');
+            if (!d) return `<h1>${t('apartments')}</h1>${tabs}<p class="muted">${t('housingOff')}</p>`;
+            const lvl = S.profile?.level || 1;
+            return `<h1>${t('apartments')}</h1>${tabs}<p class="muted" style="margin-bottom:1rem">${t('apartmentsDesc', d.count, d.max)}</p><div class="hgrid stagger">${d.list.map((h, i) => `
+                <div class="hcard" style="--i:${i};--hue:${h.hue || 210}">
+                    <div class="hcover"><span>${esc(h.tierLabel)}</span>${h.owned ? `<span class="tag stored">${t('owned')}</span>` : ''}</div>
+                    <div class="body"><h3>${esc(h.label)}</h3><div class="muted small">${esc(h.area)}</div>
+                    <div class="row spread" style="margin-top:.75rem"><b class="money">${money(h.price)}</b>
+                    ${h.owned
+                        ? `<div class="row"><button data-act="gpsHouse" data-id="${esc(h.id)}">${t('gps')}</button><button class="btn danger" data-act="sellHouse" data-id="${esc(h.id)}" data-price="${h.sell}">${t('sell')}</button></div>`
+                        : h.rank > lvl ? `<span class="tag">🔒 ${t('rank')} ${h.rank}</span>`
+                        : `<div class="row"><button data-act="gpsHouse" data-id="${esc(h.id)}">${t('gps')}</button><button class="btn primary" data-act="buyHouse" data-id="${esc(h.id)}" ${d.count >= d.max ? 'disabled' : ''}>${t('buy')}</button></div>`}</div></div>
+                </div>`).join('')}</div>`;
+        }
         if (S.gsub === 'properties') {
             const d = await call('garage:properties');
             if (!d) return null;
@@ -212,8 +240,8 @@ const Tabs = {
             ['deaths', s.deaths], ['kd', kd], ['wins', s.wins], ['matches', s.matches], ['arrests', s.arrests],
             ['playtime', `${Math.floor(s.playtime / 3600)}h ${Math.floor(s.playtime % 3600 / 60)}m`],
             ['vigilante_level', s.vigilante_level], ['vigilante_best_ms', s.vigilante_best_ms ? (s.vigilante_best_ms / 1000).toFixed(1) + 's' : '—']];
-        return `<h1>${esc(p.name)}</h1>
-            <div class="panel" style="margin-bottom:1.5rem"><div class="row spread"><b>${t('level', p.level)}</b><span class="muted">${(p.xp - p.xpCur).toLocaleString()} / ${range.toLocaleString()}</span></div>
+        return `<div class="row spread"><h1>${esc(p.name)}</h1><button class="btn" data-act="editLook">${t('editAppearance')}</button></div>
+            <div class="panel" style="margin-bottom:1.5rem"><div class="row spread"><b class="row"><span class="rk-mini big">${p.level}</span>${t('rank')} ${p.level}</b><span class="muted">${(p.xp - p.xpCur).toLocaleString()} / ${range.toLocaleString()}</span></div>
             <div class="bar" style="margin-top:.5rem"><i style="--v:${(p.xp - p.xpCur) / range}"></i></div></div>
             <h4>${t('stats')}</h4><div class="grid3 stagger">${cells.map(([k, v], i) =>
                 panel(i, `<div class="muted small">${t(k === 'level' ? 'level' : k).replace('%s', '')}</div><h2>${esc(v)}</h2>`)).join('')}</div>`;
@@ -283,7 +311,9 @@ function modeDetail(m) {
             `<div>${t(k)}<br><b>${r[k].xp} ${t('xp')}</b> · <b class="good">${money(r[k].money)}</b></div>`).join('')}</div>
         ${m.options.length ? `<h4>${t('options')}</h4><form id="mode-opts">${m.options.map(field).join('')}</form>` : ''}
         ${partyHtml(S.gm.party)}
-        <button class="btn primary wide" data-act="queue" data-id="${esc(m.id)}">${t('joinQueue')}</button>`;
+        <button class="btn primary wide" data-act="queue" data-id="${esc(m.id)}">${t('joinQueue')}</button>
+        <button class="btn wide" style="margin-top:.75rem" data-act="practice" data-id="${esc(m.id)}">${m.bots ? t('practiceBots') : t('practiceSolo')}</button>
+        <p class="muted small" style="margin-top:.5rem;text-align:center">${t('practiceNote')}</p>`;
 }
 
 function garageFilters(d) {
@@ -352,6 +382,19 @@ const Acts = {
         if (r?.ok) closeLayer('hub'); else sound('error');
     },
     leaveQueue: () => call('gm:leave'),
+    practice: async el => {
+        const o = {};
+        $$('#mode-opts select').forEach(s => o[s.name] = Number(s.value));
+        const r = await call('gm:practice', { mode: el.dataset.id, opts: o });
+        if (r?.ok) closeLayer('hub'); else sound('error');
+    },
+    editLook: () => { closeLayer('hub'); local('creator:open', {}); },
+    buyHouse: el => after(call('house:buy', { id: el.dataset.id })),
+    sellHouse: el => {
+        if (!el.dataset.sure) { el.dataset.sure = 1; el.textContent = t('sellConfirm', money(el.dataset.price)); return; }
+        after(call('house:sell', { id: el.dataset.id }));
+    },
+    gpsHouse: el => { local('house:gps', { id: el.dataset.id }); toast(t('gpsSet'), 'info'); },
     partyInvite: () => call('party:invite', { target: Number($('#party-target')?.value) }),
     partyAccept: el => after(call('party:accept', { party: Number(el.dataset.id) })),
     partyLeave: () => after(call('party:leave')),
@@ -438,38 +481,65 @@ Views.menu = {
 };
 $('#menu-panel').addEventListener('click', e => { const it = e.target.closest('.item'); if (it) { Menu.sel = +it.dataset.i; Menu.activate(Menu.sel); } });
 
-// Spawn picker ------------------------------------------------------------------------------------
+// Spawn picker: list on the right; the game camera flies over whichever point is selected --------------
 Views.spawn = {
     open(d) {
         this.locked = !!d.required;
-        const pos = p => `left:${(p.x + 4000) / 8500 * 100}%;top:${(8100 - p.y) / 12100 * 100}%`;
-        $('#spawn-panel').innerHTML = `<div class="map" style="${S.mapImage ? `background-image:url('${esc(S.mapImage)}')` : ''}">
-            ${d.points.map((p, i) => `<div class="pin" style="${pos(p)}" data-i="${i}" title="${esc(p.name)}"></div>`).join('')}</div>
-            <div><h2>${t('spawnTitle')}</h2><div class="spawn-list stagger">${d.points.map((p, i) =>
-                `<div class="item" style="--i:${i}" data-i="${i}"><span>${esc(p.name)}</span><span class="right">${esc(p.desc || '')}</span></div>`).join('')}</div></div>`;
+        this.points = d.points;
+        this.sel = 0;
+        this.render();
+    },
+    render() {
+        const p = this.points[this.sel] || {};
+        $('#spawn-panel').innerHTML = `<div class="menu-head"><small>${t('brand')}</small><h3>${t('spawnTitle')}</h3></div>
+            <div class="menu-items">${this.points.map((x, i) => `<div class="item ${i === this.sel ? 'sel' : ''}" data-i="${i}"><span>${x.home ? '🏠 ' : ''}${esc(x.name)}</span><span class="right">${esc(x.desc || '')}</span></div>`).join('')}</div>
+            <div class="menu-desc">${t('spawnHint')}</div>`;
+        $('#spawn-title').innerHTML = `<small>${esc(p.desc || '')}</small><b>${esc(p.name || '')}</b>`;
+        $('#spawn-panel .item.sel')?.scrollIntoView({ block: 'nearest' });
+    },
+    select(i) {
+        if (i === this.sel) return;
+        this.sel = i;
+        sound('hover');
+        this.render();
+        clearTimeout(this.ft);
+        this.ft = setTimeout(() => local('freeroam:spawnFocus', { i }), 180);
+    },
+    async go() {
+        if (this.busy) return;
+        this.busy = true;
+        sound('click');
+        const ok = await local('freeroam:spawn', { i: this.sel });
+        this.busy = false;
+        if (ok) closeLayer('spawn'); else sound('error');
+    },
+    key(e) {
+        const n = this.points.length;
+        if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { this.select((this.sel + (e.key === 'ArrowDown' ? 1 : n - 1)) % n); return true; }
+        if (e.key === 'Enter') { this.go(); return true; }
     },
 };
-$('#spawn-panel').addEventListener('click', async e => {
+$('#spawn-panel').addEventListener('click', e => {
     const el = e.target.closest('[data-i]');
     if (!el) return;
-    sound('click');
-    if (await local('freeroam:spawn', { index: Number(el.dataset.i) + 1 })) closeLayer('spawn');
-});
-$('#spawn-panel').addEventListener('mouseover', e => {
-    const i = e.target.closest('[data-i]')?.dataset.i;
-    $$('#spawn-panel [data-i]').forEach(x => x.classList.toggle('sel', x.dataset.i === i));
+    if (+el.dataset.i !== Views.spawn.sel) Views.spawn.select(+el.dataset.i); else Views.spawn.go();
 });
 
 // Dealer: list + stats; the game camera shows the preview car --------------------------------------
 Views.dealer = {
-    open(d) { this.d = d; this.cat = d.categories[0]?.id; this.q = ''; this.sel = null; this.color = d.colors[0]?.id ?? 0; this.render(); },
+    open(d) {
+        this.d = d; this.cat = d.categories[0]?.id; this.q = ''; this.color = d.colors[0]?.id ?? 0;
+        this.sel = this.list()[0] || null;
+        this.render();
+        if (this.sel) local('dealer:preview', { model: this.sel.model, color: this.color });
+    },
     close() { $('#dealer-card').innerHTML = ''; },
     list() {
         const q = this.q.toLowerCase();
         return this.d.vehicles.filter(v => q ? v.label.toLowerCase().includes(q) || v.model.includes(q) : v.category === this.cat);
     },
     render() {
-        $('#dealer-list').innerHTML = `<h2>${t('dealer')}</h2><input id="dealer-q" placeholder="${t('search')}" value="${esc(this.q)}">
+        $('#dealer-list').innerHTML = `<div class="dealer-brand"><small>${t('dealerSub')}</small><h2>${t('dealerName')}</h2></div><input id="dealer-q" placeholder="${t('search')}" value="${esc(this.q)}">
             <div class="chips">${this.d.categories.map(c => `<button class="chip ${c.id === this.cat && !this.q ? 'on' : ''}" data-cat="${esc(c.id)}">${esc(c.label)}</button>`).join('')}</div>
             <div class="scroll" id="dealer-items">${this.items()}</div>`;
         this.card();
@@ -502,7 +572,12 @@ $('#dealer-list').addEventListener('input', e => {
 });
 $('#dealer-list').addEventListener('click', e => {
     const D = Views.dealer, cat = e.target.closest('[data-cat]'), it = e.target.closest('[data-model]');
-    if (cat) { D.cat = cat.dataset.cat; D.q = ''; D.render(); }
+    if (cat) {
+        D.cat = cat.dataset.cat; D.q = '';
+        D.sel = D.list()[0] || D.sel;
+        D.render();
+        if (D.sel) local('dealer:preview', { model: D.sel.model, color: D.color });
+    }
     if (it) {
         D.sel = D.d.vehicles.find(v => v.model === it.dataset.model);
         $$('#dealer-items .item').forEach(x => x.classList.toggle('sel', x === it));
@@ -529,8 +604,12 @@ $('#dealer-card').addEventListener('click', async e => {
         drag = e.clientX;
         if (queued) return;
         queued = true;
-        setTimeout(() => { local('dealer:rotate', { dx: pending }); pending = 0; queued = false; }, 33);
+        setTimeout(() => { local(isOpen('creator') ? 'creator:rotate' : 'dealer:rotate', { dx: pending }); pending = 0; queued = false; }, 33);
     });
+    $('#cr-drag').addEventListener('mousedown', e => { drag = e.clientX; });
+    document.addEventListener('wheel', e => {
+        if (isOpen('dealer') && e.target.closest('#drag-zone')) local('dealer:zoom', { d: Math.sign(e.deltaY) });
+    }, { passive: true });
 }
 
 // Mod shop: categories -> options; selection previews, Enter/click buys -----------------------------
@@ -540,11 +619,17 @@ Views.modshop = {
     options() { return this.cat === null ? this.d.categories : this.d.categories[this.cat].options; },
     render() {
         const inCat = this.cat !== null, list = this.options(), c = inCat && this.d.categories[this.cat];
-        $('#modshop-panel').innerHTML = `<div class="menu-head"><h3>${esc(inCat ? c.label : t('modshop'))}</h3><span class="money small">${money(S.profile?.money)}</span></div>
+        let lastGroup = null;
+        $('#modshop-panel').innerHTML = `<div class="lsc-banner"><small>${t('modshopSub')}</small><b>${t('modshop')}</b></div>
+            <div class="menu-head row spread"><h3>${esc(inCat ? c.label : t('modshopCats'))}</h3><span class="money small">${money(S.profile?.money)}</span></div>
             <div class="menu-items">${list.map((x, i) => {
-                const owned = inCat && this.d.current[c.id] === x.value;
-                return `<div class="item ${i === this.sel ? 'sel' : ''}" data-i="${i}"><span>${esc(x.label)}</span><span class="right">${inCat ? (owned ? t('installed') : money(x.price)) : '›'}</span></div>`;
-            }).join('')}</div>`;
+                const owned = inCat && JSON.stringify(this.d.current[c.id]) === JSON.stringify(x.value);
+                const head = !inCat && x.group && x.group !== lastGroup ? `<div class="grp">${esc(x.group)}</div>` : '';
+                lastGroup = x.group;
+                const sw = x.hex ? `<i class="sw" style="background:${esc(x.hex)}"></i>` : '';
+                return `${head}<div class="item ${i === this.sel ? 'sel' : ''} ${owned ? 'owned' : ''}" data-i="${i}"><span>${sw}${esc(x.label)}</span><span class="right">${inCat ? (owned ? '✔ ' + t('installed') : x.price ? money(x.price) : t('free')) : '›'}</span></div>`;
+            }).join('')}</div>
+            <div class="menu-desc">${t('modshopHint')}</div>`;
         $('#modshop-panel .item.sel')?.scrollIntoView({ block: 'nearest' });
     },
     preview() { if (this.cat !== null) local('modshop:preview', { cat: this.d.categories[this.cat].id, value: this.options()[this.sel].value }); },
@@ -631,7 +716,7 @@ function scoreboard(d) {
     if (!d) return el.classList.remove('show');
     el.innerHTML = `<div class="row spread" style="margin-bottom:.5rem"><h3>${t('scoreboard', d.players.length, d.max)}</h3></div>
         <table><tr><th>ID</th><th>${t('player')}</th><th>${t('level', '')}</th><th>${t('activity')}</th><th>${t('ping')}</th></tr>
-        ${d.players.map(p => `<tr class="${p.id === S.profile?.id ? 'me' : ''}"><td>${p.id}</td><td>${esc(p.name)}</td><td>${p.level}</td><td class="muted">${esc(p.activity || '')}${p.team ? ` · ${esc(p.team)}` : ''}</td><td>${p.ping}</td></tr>`).join('')}</table>`;
+        ${d.players.map(p => `<tr class="${p.id === S.profile?.id ? 'me' : ''}"><td>${p.id}</td><td>${esc(p.name)}</td><td><span class="rk-mini">${p.level}</span></td><td class="muted">${esc(p.activity || '')}${p.team ? ` · ${esc(p.team)}` : ''}</td><td>${p.ping}</td></tr>`).join('')}</table>`;
     el.classList.add('show');
 }
 
@@ -647,6 +732,233 @@ function queuePill(d) {
     el.classList.add('show');
     queueTimer = setInterval(() => { const x = $('#queue-text'); if (x) x.textContent = text(); }, 1000);
 }
+
+// Rank bar, rank-up shard, cash popup -----------------------------------------------------------------
+let rankTimer = null;
+function rankBar(old, p) {
+    const el = $('#rankbar');
+    const range = Math.max(1, p.xpNext - p.xpCur);
+    const to = Math.min(1, (p.xp - p.xpCur) / range);
+    const from = p.level > old.level ? 0 : Math.max(0, Math.min(1, (old.xp - p.xpCur) / range));
+    el.innerHTML = `<span class="rk-badge">${p.level}</span><div class="rk-track"><i style="--v:${from}"></i><span class="rk-gain">+${(p.xp - old.xp).toLocaleString()} ${t('xp')}</span></div><span class="rk-badge next">${p.level + 1}</span>`;
+    el.classList.add('show');
+    setTimeout(() => el.querySelector('i')?.style.setProperty('--v', to), 80);
+    clearTimeout(rankTimer);
+    rankTimer = setTimeout(() => el.classList.remove('show'), 5000);
+}
+
+let cashTimer = null;
+function cashPop(a, b) {
+    const el = $('#cash'), d = b - a;
+    el.innerHTML = `<b>${money(b)}</b><span class="${d > 0 ? 'good' : 'bad'}">${d > 0 ? '+' : '-'}${money(Math.abs(d))}</span>`;
+    el.classList.add('show');
+    clearTimeout(cashTimer);
+    cashTimer = setTimeout(() => el.classList.remove('show'), 4500);
+}
+
+let shardTimer = null;
+function shard(title, big, sub) {
+    const el = $('#shard');
+    el.innerHTML = `<div class="shard-band"><small>${esc(title)}</small><b>${esc(big)}</b>${sub ? `<span>${esc(sub)}</span>` : ''}</div>`;
+    el.classList.remove('show');
+    void el.offsetWidth;
+    el.classList.add('show');
+    clearTimeout(shardTimer);
+    shardTimer = setTimeout(() => el.classList.remove('show'), 4500);
+}
+
+// Character creator ------------------------------------------------------------------------------------
+const FATHERS = [...Array(21).keys(), 42, 43, 44];
+const MOTHERS = [...Array(21).keys()].map(i => i + 21).concat([45]);
+const FEATURES = ['Nose width', 'Nose peak height', 'Nose peak length', 'Nose bone height', 'Nose peak lowering', 'Nose bone twist',
+    'Brow height', 'Brow depth', 'Cheekbone height', 'Cheekbone width', 'Cheek width', 'Eye opening', 'Lip thickness',
+    'Jaw width', 'Jaw depth', 'Chin height', 'Chin depth', 'Chin width', 'Chin cleft', 'Neck thickness'];
+const EYES = ['Green', 'Emerald', 'Light blue', 'Ocean blue', 'Light brown', 'Dark brown', 'Hazel', 'Dark gray', 'Light gray', 'Pink',
+    'Yellow', 'Purple', 'Blackout', 'Shades of gray', 'Tequila sunrise', 'Atomic', 'Warp', 'ECola', 'Space ranger', 'Ying yang',
+    'Bullseye', 'Lizard', 'Dragon', 'Extra terrestrial', 'Goat', 'Smiley', 'Possessed', 'Demon', 'Infected', 'Alien', 'Undead', 'Zombie'];
+// [overlay index, label, palette, male only]
+const OVERLAYS = [[2, 'Eyebrows', 'hair'], [1, 'Facial hair', 'hair', true], [10, 'Chest hair', 'hair', true], [0, 'Blemishes'], [3, 'Ageing'],
+    [6, 'Complexion'], [7, 'Sun damage'], [9, 'Freckles'], [4, 'Makeup'], [5, 'Blush', 'makeup'], [8, 'Lipstick', 'makeup']];
+const CLOTHES = [[11, 'Tops'], [8, 'Undershirt'], [3, 'Arms / gloves'], [4, 'Legs'], [6, 'Shoes'], [7, 'Accessories'], [1, 'Mask'], [5, 'Bag']];
+const PROPS = [[0, 'Hat'], [1, 'Glasses'], [2, 'Earrings'], [6, 'Watch'], [7, 'Bracelet']];
+const CR_TABS = { identity: 'Identity', heritage: 'Heritage', features: 'Features', looks: 'Appearance', hair: 'Hair', apparel: 'Apparel' };
+const getPath = (o, p) => p.split('.').reduce((x, k) => x?.[k], o);
+function setPath(o, p, v) {
+    const ks = p.split('.');
+    let x = o;
+    for (const k of ks.slice(0, -1)) { if (x[k] == null) x[k] = {}; x = x[k]; }
+    x[ks[ks.length - 1]] = v;
+}
+
+Views.creator = {
+    locked: true,
+    open(d) {
+        this.a = d.appearance;
+        this.a.overlays = this.a.overlays || {}; this.a.clothes = this.a.clothes || {}; this.a.props = this.a.props || {};
+        this.L = d.limits;
+        this.P = d.palettes || { hair: [], makeup: [] };
+        this.first = d.first;
+        this.tabs = d.tabs || (d.first ? ['identity', 'heritage', 'features', 'looks', 'hair', 'apparel'] : ['heritage', 'features', 'looks', 'hair', 'apparel']);
+        this.tab = this.tabs[0];
+        this.fn = this.fn || ''; this.ln = this.ln || '';
+        this.render();
+        this.camFor();
+    },
+    camFor() { local('creator:cam', { mode: this.tab === 'apparel' ? 'body' : 'face' }); },
+    slider(path, label, min, max, step, fmt) {
+        const v = getPath(this.a, path) ?? min;
+        return `<label class="ctl"><span>${esc(label)}</span><b>${fmt ? fmt(v) : v}</b>
+            <input type="range" data-path="${path}" data-fmt="${fmt ? fmt.kind || '' : ''}" min="${min}" max="${max}" step="${step}" value="${v}" ${max <= min ? 'disabled' : ''}></label>`;
+    },
+    list(path, label, n, names, none) {
+        const min = none ? -1 : 0;
+        return this.slider(path, label, min, Math.max(min, n - 1), 1, v => v < 0 ? t('none') : names ? (names[v] ?? v + 1) : `${v + 1} / ${n}`);
+    },
+    swatches(path, label, pal) {
+        const v = getPath(this.a, path) ?? 0;
+        return `<div class="ctl"><span>${esc(label)}</span><div class="swatches small">${pal.map((h, i) =>
+            `<button class="swatch ${i === v ? 'sel' : ''}" style="background:${h}" data-path="${path}" data-v="${i}"></button>`).join('')}</div></div>`;
+    },
+    body() {
+        const a = this.a, L = this.L;
+        if (this.tab === 'identity') return `
+            <div class="ctl"><span>${t('sex')}</span><div class="row"><button class="chip ${a.sex === 'm' ? 'on' : ''}" data-cact="sex" data-v="m">${t('male')}</button><button class="chip ${a.sex === 'f' ? 'on' : ''}" data-cact="sex" data-v="f">${t('female')}</button></div></div>
+            <label class="ctl"><span>${t('firstName')}</span><input id="cr-fn" maxlength="14" value="${esc(this.fn)}" placeholder="${t('firstName')}"></label>
+            <label class="ctl"><span>${t('lastName')}</span><input id="cr-ln" maxlength="14" value="${esc(this.ln)}" placeholder="${t('lastName')}"></label>
+            <p class="muted small">${t('nameRules')}</p>`;
+        if (this.tab === 'heritage') {
+            const mi = Math.max(0, MOTHERS.indexOf(a.mother)), fi = Math.max(0, FATHERS.indexOf(a.father));
+            return `<label class="ctl"><span>${t('mother')}</span><b>${mi + 1} / ${MOTHERS.length}</b><input type="range" data-pick="mother" min="0" max="${MOTHERS.length - 1}" step="1" value="${mi}"></label>
+                <label class="ctl"><span>${t('father')}</span><b>${fi + 1} / ${FATHERS.length}</b><input type="range" data-pick="father" min="0" max="${FATHERS.length - 1}" step="1" value="${fi}"></label>
+                ${this.slider('shape', t('resemblance'), 0, 1, 0.01, Object.assign(v => `${Math.round((1 - v) * 100)}% ${t('mother')} · ${Math.round(v * 100)}% ${t('father')}`, { kind: 'mix' }))}
+                ${this.slider('skin', t('skinTone'), 0, 1, 0.01, Object.assign(v => `${Math.round(v * 100)}%`, { kind: 'pct' }))}
+                ${this.list('eyes', t('eyeColor'), 32, EYES)}`;
+        }
+        if (this.tab === 'features') return FEATURES.map((f, i) => this.slider('face.' + i, f, -1, 1, 0.05, Object.assign(v => Math.round(v * 100), { kind: 'signed' }))).join('');
+        if (this.tab === 'looks') return OVERLAYS.filter(o => !o[3] || a.sex === 'm').map(([i, label, pal]) => {
+            const o = a.overlays[i] || {};
+            const on = o.v != null && o.v !== 255;
+            return `<div class="grpbox"><h4>${esc(label)}</h4>
+                <label class="ctl"><span>${t('style')}</span><b>${on ? `${o.v + 1} / ${L.overlays[i] || 1}` : t('none')}</b>
+                    <input type="range" data-ov="${i}" min="-1" max="${(L.overlays[i] || 1) - 1}" step="1" value="${on ? o.v : -1}"></label>
+                ${on ? this.slider(`overlays.${i}.o`, t('opacity'), 0, 1, 0.05, Object.assign(v => Math.round(v * 100) + '%', { kind: 'pct' })) : ''}
+                ${pal && on ? this.swatches(`overlays.${i}.c`, t('color'), this.P[pal]) : ''}</div>`;
+        }).join('');
+        if (this.tab === 'hair') return `${this.list('hair.style', t('hairStyle'), L.hair)}
+            ${this.swatches('hair.color', t('hairColor'), this.P.hair)}${this.swatches('hair.hl', t('highlight'), this.P.hair)}`;
+        if (this.tab === 'apparel') return CLOTHES.map(([c, label]) => {
+            const l = L.clothes[c] || { d: 1, t: 1 };
+            return `<div class="grpbox"><h4>${esc(label)}</h4>${this.list(`clothes.${c}.d`, t('style'), l.d)}${l.t > 1 ? this.list(`clothes.${c}.t`, t('texture'), l.t) : ''}</div>`;
+        }).join('') + PROPS.map(([p, label]) => {
+            const l = L.props[p] || { d: 0, t: 0 };
+            const cur = a.props[p]?.d ?? -1;
+            return `<div class="grpbox"><h4>${esc(label)}</h4>${this.list(`props.${p}.d`, t('style'), l.d, null, true)}${cur >= 0 && l.t > 1 ? this.list(`props.${p}.t`, t('texture'), l.t) : ''}</div>`;
+        }).join('');
+        return '';
+    },
+    render() {
+        const scroll = $('#cr-body')?.scrollTop || 0;
+        $('#creator-panel').innerHTML = `<div class="cr-head"><small>${this.first ? t('crNew') : t('crEdit')}</small><h2>${esc(CR_TABS[this.tab])}</h2></div>
+            <div class="cr-tabs">${this.tabs.map(x => `<button class="chip ${x === this.tab ? 'on' : ''}" data-cact="tab" data-v="${x}">${esc(CR_TABS[x])}</button>`).join('')}</div>
+            <div class="cr-body" id="cr-body">${this.body()}</div>
+            <div class="cr-foot"><button data-cact="random">🎲 ${t('randomize')}</button>${this.first ? '' : `<button data-cact="cancel">${t('cancel')}</button>`}<button class="btn primary" data-cact="save">${this.first ? t('crFinish') : t('save')}</button></div>`;
+        $('#cr-body').scrollTop = scroll;
+    },
+    push() {
+        clearTimeout(this.pt);
+        this.pt = setTimeout(async () => {
+            const r = await local('creator:set', { appearance: this.a });
+            if (r?.limits && JSON.stringify(r.limits) !== JSON.stringify(this.L)) {
+                this.L = r.limits;
+                if (this.dragging) this.dirty = true; else this.render();
+            }
+        }, 50);
+    },
+    random() {
+        const a = this.a, r = n => Math.floor(Math.random() * n), L = this.L;
+        a.mother = MOTHERS[r(MOTHERS.length)]; a.father = FATHERS[r(FATHERS.length)];
+        a.shape = a.sex === 'm' ? 0.5 + Math.random() * 0.5 : Math.random() * 0.5; a.skin = Math.random();
+        a.face = a.face.map(() => Math.round((Math.random() - 0.5) * 0.8 * 20) / 20);
+        a.eyes = r(8);
+        const hc = r(Math.min(20, this.P.hair.length || 1));
+        a.hair = { style: r(Math.max(1, Math.min(L.hair, 30))), color: hc, hl: hc };
+        a.overlays['2'] = { v: r(Math.max(1, L.overlays['2'] || 1)), o: 0.8, c: hc };
+        if (a.sex === 'm') a.overlays['1'] = Math.random() < 0.6 ? { v: r(Math.max(1, L.overlays['1'] || 1)), o: 0.9, c: hc } : { v: 255, o: 0, c: 0 };
+        this.render();
+        this.push();
+    },
+    async save() {
+        const fn = ($('#cr-fn')?.value ?? this.fn).trim(), ln = ($('#cr-ln')?.value ?? this.ln).trim();
+        this.fn = fn; this.ln = ln;
+        const ok = s => /^[A-Za-z][A-Za-z'-]{1,13}$/.test(s);
+        if (this.first && (!ok(fn) || !ok(ln))) {
+            this.tab = 'identity'; this.render(); this.camFor();
+            toast(t('nameRules'), 'error');
+            return sound('error');
+        }
+        const r = await local('creator:save', { first: fn, last: ln, appearance: this.a });
+        if (r?.ok) { sound('buy'); this.fn = this.ln = ''; closeLayer('creator'); } else sound('error');
+    },
+};
+const CR_FMT = {
+    mix: v => `${Math.round((1 - v) * 100)}% ${t('mother')} · ${Math.round(v * 100)}% ${t('father')}`,
+    pct: v => Math.round(v * 100) + '%',
+    signed: v => Math.round(v * 100),
+};
+$('#creator-panel').addEventListener('input', e => {
+    const C = Views.creator, el = e.target;
+    if (el.id === 'cr-fn') { C.fn = el.value; return; }
+    if (el.id === 'cr-ln') { C.ln = el.value; return; }
+    const v = Number(el.value), lab = el.closest('.ctl')?.querySelector('b');
+    if (el.dataset.pick) {
+        C.a[el.dataset.pick] = (el.dataset.pick === 'mother' ? MOTHERS : FATHERS)[v];
+        if (lab) lab.textContent = `${v + 1} / ${Number(el.max) + 1}`;
+    } else if (el.dataset.ov) {
+        const i = el.dataset.ov, o = C.a.overlays[i] || { v: 255, o: 1, c: 0 };
+        const wasNone = o.v === 255;
+        o.v = v < 0 ? 255 : v;
+        if (wasNone && o.v !== 255 && !o.o) o.o = 1;
+        C.a.overlays[i] = o;
+        if (wasNone !== (o.v === 255)) C.dirty = true;
+        if (lab) lab.textContent = v < 0 ? t('none') : `${v + 1} / ${Number(el.max) + 1}`;
+    } else if (el.dataset.path) {
+        const path = el.dataset.path;
+        setPath(C.a, path, v);
+        if (/\.d$/.test(path)) { setPath(C.a, path.replace(/d$/, 't'), 0); C.dirty = true; }
+        if (lab) {
+            const fmt = CR_FMT[el.dataset.fmt];
+            lab.textContent = fmt ? fmt(v) : v < 0 ? t('none') : path === 'eyes' ? EYES[v] : `${v + 1} / ${Number(el.max) + 1}`;
+        }
+    }
+    if (!C.dragging && C.dirty) { C.dirty = false; C.render(); }
+    C.push();
+});
+$('#creator-panel').addEventListener('pointerdown', e => { if (e.target.type === 'range') Views.creator.dragging = true; });
+document.addEventListener('pointerup', () => {
+    const C = Views.creator;
+    if (!C.dragging) return;
+    C.dragging = false;
+    if (C.dirty) { C.dirty = false; C.render(); }
+});
+$('#creator-panel').addEventListener('click', async e => {
+    const C = Views.creator, sw = e.target.closest('.swatch[data-path]'), b = e.target.closest('[data-cact]');
+    if (sw) { setPath(C.a, sw.dataset.path, Number(sw.dataset.v)); sound('click'); C.render(); C.push(); return; }
+    if (!b) return;
+    sound('click');
+    const a = b.dataset.cact;
+    if (a === 'tab') { C.tab = b.dataset.v; C.render(); C.camFor(); }
+    if (a === 'sex' && b.dataset.v !== C.a.sex) {
+        const d = await local('creator:default', { sex: b.dataset.v });
+        if (d) { C.a = d; C.render(); C.push(); }
+    }
+    if (a === 'random') C.random();
+    if (a === 'save') C.save();
+    if (a === 'cancel' && await local('creator:cancel')) closeLayer('creator');
+});
+$('#creator-cams').addEventListener('click', e => {
+    const b = e.target.closest('[data-mode]');
+    if (b) { sound('click'); local('creator:cam', { mode: b.dataset.mode }); }
+});
 
 // Boot ---------------------------------------------------------------------------------------------
 post('ready').then(cfg => {

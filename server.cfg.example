@@ -27,6 +27,7 @@ ensure fr_ui
 ensure fr_freeroam
 ensure fr_garage
 ensure fr_gamemodes
+ensure fr_housing
 
 # Permissions: fr.admin = hub admin tab; fr.police = /impound seize
 add_ace group.admin fr.admin allow

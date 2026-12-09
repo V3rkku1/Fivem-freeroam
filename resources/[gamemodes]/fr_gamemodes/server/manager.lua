@@ -5,7 +5,8 @@
 --   onStart(m), onPlayerJoin(m, src), onPlayerLeave(m, src, p), onPlayerDeath(m, src, killer, weapon),
 --   onTick(m, dt), onTimeout(m), onAction(m, src, action, data), onCheckpoint(m, src, idx),
 --   onEnd(m, results), preferTeam(m, src) -> teamId, cleanup(m)
-GM = { modes = {} }
+GM = GM or {}   -- server/bots.lua may load first and add functions
+GM.modes = {}
 local C, Str = Config, Config.Strings
 local Lobbies, InLobby, Pending, rotation = {}, {}, {}, {}
 local nextId = 0
@@ -227,6 +228,7 @@ end
 function M:checkAbandon()
     if self.state ~= 'running' then return end
     if self.count == 0 then return self:finish(nil, true) end
+    if self.practice then return end
     if #self.def.teams > 1 then
         local present, n, last = {}, 0, nil
         for _, p in pairs(self.players) do
@@ -267,6 +269,7 @@ function GM.startMatch(m)
     m:notify(Str.matchStarting:format(def.name, m.map.name), 'info')
     if def.onStart then def.onStart(m) else for src in pairs(m.players) do m:respawn(src, 0) end end
     m:pushQueue()
+    if m.practice and def.bots then GM.startBots(m) end
 end
 
 function M:finish(winner, silent)
@@ -277,6 +280,7 @@ function M:finish(winner, silent)
     if type(winner) == 'string' then results.winnerLabel = Str.teamWin:format(self:teamLabel(winner))
     elseif winner and self.players[winner] then results.winnerLabel = Str.playerWin:format(self.players[winner].name) end
 
+    if self.practice then R = { participation = { xp = 0, money = 0 }, kill = { xp = 0, money = 0 }, objective = { xp = 0, money = 0 }, win = { xp = 0, money = 0 } } end
     for src, p in pairs(self.players) do
         local won = winner ~= nil and (winner == src or (type(winner) == 'string' and p.team == winner))
         local row = { id = src, name = p.name, team = p.team, teamLabel = self:teamLabel(p.team), kills = p.kills, deaths = p.deaths,
@@ -294,7 +298,7 @@ function M:finish(winner, silent)
     if def.onEnd then def.onEnd(self, results) end
 
     for _, r in ipairs(results.players) do
-        if not silent then
+        if not silent and not self.practice then
             exports.fr_core:addXP(r.id, r.xp)
             exports.fr_core:addMoney(r.id, r.money)
             exports.fr_core:addStat(r.id, 'matches', 1)
@@ -311,7 +315,7 @@ function M:finish(winner, silent)
     if def.cleanup then def.cleanup(self) end
     exports.fr_core:freeBucket(self.bucket)
     Lobbies[self.id] = nil
-    if not silent then
+    if not silent and not self.practice then
         MySQL.insert('INSERT INTO match_history (mode, map, winner, players, started_at, ended_at) VALUES (?, ?, ?, ?, FROM_UNIXTIME(?), NOW())',
             { def.id, results.map, results.winnerLabel, json.encode(results.players), self.startedAt })
     end
@@ -321,8 +325,8 @@ GM.endMatch = function(m, winner) m:finish(winner) end
 -- Loop: lobby countdowns and match ticks --------------------------------------------------------------
 local function lobbyTick(m, now)
     local def = m.def
-    if m.count >= def.minPlayers then
-        if m.state == 'waiting' then m.state, m.startAt = 'countdown', now + (def.countdown or C.Countdown); m:pushQueue() end
+    if m.count >= (m.practice and 1 or def.minPlayers) then
+        if m.state == 'waiting' then m.state, m.startAt = 'countdown', now + (m.practice and C.Practice.countdown or def.countdown or C.Countdown); m:pushQueue() end
         if m.count >= def.maxPlayers and m.startAt - now > C.FullCountdown then m.startAt = now + C.FullCountdown; m:pushQueue() end
         if now >= m.startAt then GM.startMatch(m) end
     elseif m.state == 'countdown' then
@@ -421,14 +425,14 @@ end
 
 local function findLobby(def, n, party)
     for _, m in pairs(Lobbies) do
-        if m.def == def and m.count + n <= def.maxPlayers and (not def.partyOnly or m.party == party)
+        if m.def == def and not m.practice and m.count + n <= def.maxPlayers and (not def.partyOnly or m.party == party)
             and (m.state == 'waiting' or m.state == 'countdown' or (m.state == 'running' and def.lateJoin)) then
             return m
         end
     end
 end
 
-function GM.joinLobby(src, modeId, rawOpts)
+function GM.joinLobby(src, modeId, rawOpts, practice)
     local def = GM.modes[modeId]
     if not def then return false end
     if InLobby[src] then FR.notify(src, Str.alreadyQueued, 'error') return false end
@@ -441,7 +445,13 @@ function GM.joinLobby(src, modeId, rawOpts)
     end
     if #group > def.maxPlayers then group = { src } end
     local partyId = party and #group > 1 and party.id or nil
-    local m = findLobby(def, #group, partyId or (def.partyOnly and -src)) or GM.createLobby(def.id, partyId or (def.partyOnly and -src))
+    local m
+    if practice then
+        m = GM.createLobby(def.id, partyId or -src)
+        m.practice = true
+    else
+        m = findLobby(def, #group, partyId or (def.partyOnly and -src)) or GM.createLobby(def.id, partyId or (def.partyOnly and -src))
+    end
     for i, id in ipairs(group) do
         m:add(id, parseOpts(def, i == 1 and rawOpts or nil), partyId)
         FR.notify(id, Str.queued:format(def.name), 'info')
@@ -452,6 +462,10 @@ end
 
 FR.callback('gm:queue', function(src, d)
     return { ok = type(d) == 'table' and type(d.mode) == 'string' and GM.joinLobby(src, d.mode, d.opts) }
+end, 1)
+
+FR.callback('gm:practice', function(src, d)
+    return { ok = type(d) == 'table' and type(d.mode) == 'string' and GM.joinLobby(src, d.mode, d.opts, true) }
 end, 1)
 
 FR.callback('gm:leave', function(src)
@@ -481,7 +495,7 @@ FR.callback('gm:list', function(src)
         local c = counts[def.id] or { playing = 0, queued = 0 }
         modes[#modes + 1] = { id = def.id, order = def.order or 99, name = def.name, description = def.description, icon = def.icon,
             cover = def.cover, hue = def.hue, minPlayers = def.minPlayers, maxPlayers = def.maxPlayers, duration = def.duration,
-            lateJoin = def.lateJoin == true, rules = def.rules, maps = maps, options = options, rewards = R,
+            lateJoin = def.lateJoin == true, rules = def.rules, bots = def.bots ~= nil, maps = maps, options = options, rewards = R,
             playing = c.playing, queued = c.queued }
     end
     table.sort(modes, function(a, b) return a.order < b.order end)
