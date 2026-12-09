@@ -2,7 +2,15 @@
 
 Standalone FiveM server base: freeroam core with selectable gamemodes, a GTA Online style garage/personal-vehicle system and a glass NUI hub. Lua 5.4, OneSync Infinity, oxmysql. No ESX/QBCore, no UI framework.
 
-## Install
+## Install with txAdmin (recommended)
+
+1. The GitHub repo must be **public**: txAdmin downloads it without credentials.
+2. Start `FXServer.exe` and open txAdmin. In the setup, choose **Remote URL Template** and paste:
+   `https://raw.githubusercontent.com/V3rkku1/Fivem-freeroam/claude/fivem-server-base-hldd7z/txadmin/recipe.yaml`
+3. Enter your license key and MySQL login when asked. The recipe downloads this base, the cfx default resources and oxmysql, creates the database and writes `server.cfg` from `txadmin/server.cfg`.
+4. Start the server. The console prints `[fr_data] applied 001_init`.
+
+## Install manually
 
 1. **Server:** get the latest FXServer artifacts and a `server-data` folder (cfx default resources: `sessionmanager`, `chat`, `hardcap`).
 2. **Resources:** copy `resources/*` from this repo into `server-data/resources/`, keeping the `[core]`, `[data]`, … folders.

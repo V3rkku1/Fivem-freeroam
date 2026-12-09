@@ -1,0 +1,46 @@
+# txAdmin recipe: Setup → "Remote URL Template" → paste the raw URL of this file.
+# Needs the GitHub repo to be public (txAdmin downloads it without credentials).
+$engine: 3
+$minFxVersion: 5848
+$onesync: on
+name: Freeroam + Gamemodes
+version: 1.0.0
+author: V3rkku1
+description: Standalone freeroam base with gamemodes, garages and NUI hub (oxmysql, OneSync).
+
+tasks:
+  # cfx default resources (sessionmanager, chat, hardcap)
+  - action: download_github
+    src: https://github.com/citizenfx/cfx-server-data
+    subpath: resources
+    dest: ./resources/[cfx-default]
+
+  # This base
+  - action: download_github
+    src: https://github.com/V3rkku1/Fivem-freeroam
+    ref: claude/fivem-server-base-hldd7z
+    dest: ./tmp/fr
+  - action: move_path
+    src: ./tmp/fr/resources
+    dest: ./resources/[fr]
+  - action: move_path
+    src: ./tmp/fr/txadmin/server.cfg
+    dest: ./server.cfg
+
+  # oxmysql (release build)
+  - action: download_file
+    url: https://github.com/overextended/oxmysql/releases/latest/download/oxmysql.zip
+    path: ./tmp/oxmysql.zip
+  - action: unzip
+    src: ./tmp/oxmysql.zip
+    dest: ./resources/[standalone]
+
+  - action: remove_path
+    path: ./tmp
+
+  # Creates the database; fr_data builds the tables on first start.
+  - action: connect_database
+
+  - action: replace_string
+    mode: all_vars
+    file: ./server.cfg
