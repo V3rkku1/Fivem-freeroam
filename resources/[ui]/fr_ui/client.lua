@@ -54,11 +54,12 @@ end)
 RegisterCommand('fr_hub', function() send('toggle', { layer = 'hub' }) end, false)
 RegisterKeyMapping('fr_hub', 'Open hub menu', 'keyboard', Config.Keys.hub)
 
-RegisterCommand('+fr_scoreboard', function()
+-- Player list. New command name so the new default key (not TAB) applies to players who had the old one.
+RegisterCommand('+fr_playerlist', function()
     CreateThread(function() send('scoreboard', FR.await('core:scoreboard')) end)
 end, false)
-RegisterCommand('-fr_scoreboard', function() send('scoreboard', false) end, false)
-RegisterKeyMapping('+fr_scoreboard', 'Show scoreboard', 'keyboard', Config.Keys.scoreboard)
+RegisterCommand('-fr_playerlist', function() send('scoreboard', false) end, false)
+RegisterKeyMapping('+fr_playerlist', 'Show player list', 'keyboard', Config.Keys.scoreboard)
 
 AddEventHandler('onResourceStop', function(res)
     if res ~= GetCurrentResourceName() then return end

@@ -1,6 +1,6 @@
 Config = {}
 
-Config.Keys = { hub = 'F1', scoreboard = 'TAB' }
+Config.Keys = { hub = 'F1', scoreboard = 'Z' }   -- scoreboard: hold to show the player list (TAB is the weapon wheel)
 Config.Accent = '#5b8cff'
 Config.MapImage = ''   -- optional URL of a GTA V map image for the spawn picker; a grid is drawn when empty
 
@@ -20,7 +20,8 @@ Config.Strings = {
     tab_leaderboards = 'Leaderboards', tab_settings = 'Settings', tab_admin = 'Admin',
     loading = 'Loading…', error = 'Something went wrong', close = 'Close', back = 'Back', save = 'Save',
     enable = 'Enable', disable = 'Disable', confirm = 'Confirm', cancel = 'Cancel', none = 'None',
-    levelUp = 'Level up! You reached level %s', level = 'Level %s',
+    levelUp = 'Rank up! You reached rank %s', level = 'Rank %s', rank = 'Rank',
+    rankUp = 'RANK UP', rankUpSub = 'New unlocks may be available in the hub (F1)',
 
     passive = 'Passive mode', passiveDesc = 'Ghosted, cannot deal or take player damage.', cooldown = 'Cooldown %ss',
     freeroamEvent = 'Freeroam event', noEvent = 'No event running. Next one starts soon.', joinEvent = 'Join event', joined = 'Joined',
@@ -52,11 +53,11 @@ Config.Strings = {
 
     stats = 'Statistics', kills = 'Kills', deaths = 'Deaths', wins = 'Wins', matches = 'Matches', arrests = 'Arrests',
     playtime = 'Playtime', vigilante_level = 'Vigilante best level', vigilante_best_ms = 'Fastest takedown', kd = 'K/D',
-    money = 'Money', xp = 'XP',
+    money = 'Money', xp = 'RP',
 
     set_hubOnLogin = 'Open hub after login', set_sounds = 'Interface sounds', set_killfeed = 'Show killfeed',
     set_hud = 'Show match HUD', keys = 'Keys',
-    keyHints = 'F1 hub · M interaction menu · TAB scoreboard · E interact · F5 start Vigilante (in police car)',
+    keyHints = 'F1 hub · M interaction menu · Z (hold) player list · E interact · F5 start Vigilante (in police car)',
 
     adm_players = 'Players', adm_kick = 'Kick', adm_ban = 'Ban', adm_money = 'Give $', adm_reason = 'Reason',
     adm_hours = 'Hours (0 = permanent)', adm_amount = 'Amount', adm_world = 'World', adm_weather = 'Weather',
@@ -67,5 +68,21 @@ Config.Strings = {
     victory = 'VICTORY', defeat = 'DEFEAT', draw = 'MATCH OVER', mvp = 'MVP', backFreeroam = 'Back to Freeroam',
     playAgain = 'Play again', score = 'Score', player = 'Player', team = 'Team',
     scoreboard = 'Players %s/%s', ping = 'Ping', activity = 'Activity',
-    spawnTitle = 'Choose spawn',
+    spawnTitle = 'Choose spawn', spawnHint = '↑ ↓ or click to preview · click again / Enter to spawn',
+
+    crNew = 'Create your character', crEdit = 'Edit appearance', crFinish = 'Save & continue', randomize = 'Randomize',
+    sex = 'Sex', male = 'Male', female = 'Female', firstName = 'First name', lastName = 'Last name',
+    nameRules = 'First and last name, 2-14 letters each. This is the name other players see.',
+    mother = 'Mother', father = 'Father', resemblance = 'Resemblance', skinTone = 'Skin tone', eyeColor = 'Eye color',
+    style = 'Style', opacity = 'Opacity', hairStyle = 'Hair style', hairColor = 'Hair color', highlight = 'Highlight', texture = 'Variant',
+    editAppearance = 'Edit appearance',
+
+    practiceSolo = 'Practice solo', practiceBots = 'Practice vs AI bots', practiceNote = 'Private match just for you (and your party). No rewards.',
+
+    apartments = 'Apartments', apartmentsDesc = 'You own %s of %s apartments. Spawn at home, change outfits in the wardrobe.',
+    housingOff = 'Apartments are not available right now.', gps = 'GPS', sell = 'Sell', sellConfirm = 'Sell for %s?', gpsSet = 'Waypoint set',
+
+    dealerName = 'Premium Deluxe Motorsport', dealerSub = 'Legendary Motorsport · Southern S.A. Super Autos',
+    modshopSub = 'Upgrade · Respray · Customize', modshopCats = 'Categories', free = 'Free',
+    modshopHint = '↑ ↓ preview · Enter / click buy · Backspace back',
 }

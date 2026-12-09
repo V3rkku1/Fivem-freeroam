@@ -10,6 +10,7 @@ Modes.koth = {
     text = { hill = 'Hill', empty = 'Zone empty', contested = 'Contested!', holds = '%s holds the hill' },   -- seconds of uncontested control to win
     weapons = { { name = 'WEAPON_SMG', ammo = 600 }, { name = 'WEAPON_PISTOL', ammo = 200 } },
     armor = 50,
+    bots = { count = 6 },   -- practice opponents
     rules = { 'A team scores 1 point per second while it alone holds the zone', 'Contested zones score nothing', 'First to 180 wins' },
     maps = {
         { name = 'Legion Square', zone = { x = 195.0, y = -935.0, z = 30.7, radius = 18.0 }, spawns = {

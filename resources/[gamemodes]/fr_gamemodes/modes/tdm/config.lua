@@ -9,6 +9,7 @@ Modes.tdm = {
     scoreLimit = 50, waveInterval = 8,
     weapons = { { name = 'WEAPON_CARBINERIFLE', ammo = 600 }, { name = 'WEAPON_PISTOL', ammo = 200 }, { name = 'WEAPON_GRENADE', ammo = 2 } },
     armor = 50,
+    bots = { count = 7 },   -- practice opponents
     rules = { 'First team to 50 kills wins', 'Dead players respawn together every 8 seconds', 'No friendly fire' },
     rewards = { win = { xp = 600, money = 6000 } },
     text = { wave = 'Next wave in %ss · first to %s' },

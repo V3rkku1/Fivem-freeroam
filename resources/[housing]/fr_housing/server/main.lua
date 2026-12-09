@@ -1,0 +1,150 @@
+-- Apartments: ownership (player_houses), buy/sell via the hub, one private routing bucket per owner+house.
+local S = Config.Strings
+local HOUSES = {}
+for _, h in ipairs(Config.Houses) do HOUSES[h.id] = h end
+local Owned = {}   -- src -> { [houseId] = true }
+local Inst = {}    -- "pid:house" -> { bucket, occ = { [src] = true } }
+
+local function pid(src) return exports.fr_core:getPlayerId(src) end
+local function level(src) return (exports.fr_core:getProfile(src) or {}).level or 1 end
+local function count(t) local n = 0 for _ in pairs(t or {}) do n = n + 1 end return n end
+local function plain(c) return { x = c.x, y = c.y, z = c.z, w = c.w } end
+
+local function loadOwned(src)
+    local id = pid(src)
+    if not id then return {} end
+    local mine = {}
+    for _, r in ipairs(MySQL.query.await('SELECT house_id FROM player_houses WHERE player_id = ?', { id }) or {}) do
+        if HOUSES[r.house_id] then mine[r.house_id] = true end
+    end
+    Owned[src] = mine
+    return mine
+end
+
+local function pushOwned(src)
+    local list = {}
+    for id in pairs(Owned[src] or {}) do list[#list + 1] = id end
+    TriggerClientEvent('fr_housing:owned', src, list)
+end
+
+AddEventHandler('fr:bus:playerReady', function(src) loadOwned(src) pushOwned(src) end)
+AddEventHandler('onResourceStart', function(res)
+    if res ~= GetCurrentResourceName() then return end
+    while GlobalState.frDb ~= true do Wait(500) end
+    for _, id in ipairs(GetPlayers()) do
+        local src = tonumber(id)
+        if exports.fr_core:isLoaded(src) then loadOwned(src) pushOwned(src) end
+    end
+end)
+
+-- Hub: Dynasty 8 apartment listing.
+FR.callback('house:list', function(src)
+    local mine = Owned[src] or loadOwned(src)
+    local list = {}
+    for _, h in ipairs(Config.Houses) do
+        list[#list + 1] = { id = h.id, label = h.label, area = h.area, tierLabel = Config.Interiors[h.interior].label,
+            price = h.price, sell = math.floor(h.price * Config.SellBack), rank = h.rank or 1, hue = h.hue, owned = mine[h.id] == true }
+    end
+    return { list = list, count = count(mine), max = Config.MaxHouses }
+end, 2)
+
+FR.callback('house:buy', function(src, d)
+    local h = type(d) == 'table' and HOUSES[d.id]
+    local id = pid(src)
+    if not h or not id then return false end
+    local mine = Owned[src] or loadOwned(src)
+    if mine[h.id] then FR.notify(src, S.alreadyOwn, 'error') return false end
+    if count(mine) >= Config.MaxHouses then FR.notify(src, S.maxHouses, 'error') return false end
+    if level(src) < (h.rank or 1) then FR.notify(src, S.needRank:format(h.rank), 'error') return false end
+    if not exports.fr_core:removeMoney(src, h.price) then FR.notify(src, S.noMoney, 'error') return false end
+    MySQL.insert.await('INSERT INTO player_houses (player_id, house_id) VALUES (?, ?)', { id, h.id })
+    mine[h.id] = true
+    pushOwned(src)
+    FR.notify(src, S.bought:format(h.label), 'success')
+    return true
+end, 1)
+
+FR.callback('house:sell', function(src, d)
+    local h = type(d) == 'table' and HOUSES[d.id]
+    local mine = Owned[src]
+    if not h or not mine or not mine[h.id] then return false end
+    if Player(src).state.house then return false end
+    local refund = math.floor(h.price * Config.SellBack)
+    MySQL.update.await('DELETE FROM player_houses WHERE player_id = ? AND house_id = ?', { pid(src), h.id })
+    mine[h.id] = nil
+    exports.fr_core:addMoney(src, refund)
+    pushOwned(src)
+    FR.notify(src, S.sold:format(h.label, refund), 'success')
+    return true
+end, 1)
+
+-- Owned apartments as spawn points (outside the door).
+FR.callback('house:mine', function(src)
+    local list = {}
+    for _, h in ipairs(Config.Houses) do
+        if (Owned[src] or {})[h.id] then
+            list[#list + 1] = { id = h.id, label = h.label, x = h.entrance.x, y = h.entrance.y, z = h.entrance.z }
+        end
+    end
+    return list
+end, 2)
+
+exports('entrance', function(src, id)
+    local h = HOUSES[id]
+    return h and (Owned[src] or {})[id] and plain(h.entrance) or nil
+end)
+
+-- Entering / leaving --------------------------------------------------------------------------------
+local function leave(src)
+    for key, inst in pairs(Inst) do
+        if inst.occ[src] then
+            inst.occ[src] = nil
+            if GetPlayerName(src) then
+                exports.fr_core:setBucket(src, 0)
+                Player(src).state:set('house', nil, true)
+                local e = inst.house.entrance
+                SetEntityCoords(GetPlayerPed(src), e.x, e.y, e.z, false, false, false, false)
+                SetEntityHeading(GetPlayerPed(src), e.w)
+            end
+            if not next(inst.occ) then
+                exports.fr_core:freeBucket(inst.bucket)
+                Inst[key] = nil
+            end
+            return true
+        end
+    end
+    return false
+end
+
+FR.callback('house:enter', function(src, d)
+    local h = type(d) == 'table' and HOUSES[d.id]
+    if not h or FR.bucket(src) ~= 0 or Player(src).state.garage or Player(src).state.match then return false end
+    if not FR.near(src, h.entrance, 6.0) then return false end
+    if not (Owned[src] or {})[h.id] then FR.notify(src, S.notOwner, 'error') return false end
+    if GetVehiclePedIsIn(GetPlayerPed(src), false) ~= 0 then return false end
+    local key = pid(src) .. ':' .. h.id
+    local inst = Inst[key]
+    if not inst then
+        inst = { bucket = exports.fr_core:allocBucket(), occ = {}, house = h }
+        Inst[key] = inst
+    end
+    inst.occ[src] = true
+    exports.fr_core:setBucket(src, inst.bucket)
+    Player(src).state:set('house', { id = h.id, interior = h.interior }, true)
+    return { spot = plain(Config.Interiors[h.interior].spot) }
+end, 1)
+
+FR.callback('house:leave', function(src) return leave(src) end, 1)
+
+AddEventHandler('playerDropped', function()
+    local src = source
+    leave(src)
+    Owned[src] = nil
+end)
+
+AddEventHandler('onResourceStop', function(res)
+    if res ~= GetCurrentResourceName() then return end
+    for _, inst in pairs(Inst) do
+        for src in pairs(inst.occ) do leave(src) end
+    end
+end)

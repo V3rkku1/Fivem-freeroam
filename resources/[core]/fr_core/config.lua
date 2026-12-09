@@ -6,7 +6,10 @@ Config.PlayerModel = 'mp_m_freemode_01'
 Config.FirstBucket = 1000           -- 0 is freeroam; instances and matches get ids from here up
 
 -- XP needed to reach level L = floor(base * (L - 1) ^ exponent)
-Config.Level = { base = 800, exponent = 1.35, max = 500 }
+Config.Level = { base = 800, exponent = 1.35, max = 500, playtimeXP = 100, playtimeEvery = 300 }
+
+-- Character creator: first-time creation happens in this room, in a private routing bucket.
+Config.Creator = { room = vector4(402.86, -996.74, -99.01, 180.0) }
 
 Config.DefaultSettings = {
     hubOnLogin = true,
@@ -38,4 +41,6 @@ Config.Strings = {
     announce = 'Announcement',
     moneyGiven = 'Received $%s',
     never = 'never',
+    badName = 'Use a first and last name: 2-14 letters each.',
+    charSaved = 'Character saved',
 }

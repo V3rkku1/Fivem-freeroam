@@ -1,7 +1,7 @@
 -- Applies migrations/NNN_*.sql once each, in order, then sets GlobalState.frDb so other resources can use the DB.
 -- Skipped: down-migrations. Never edit an applied file; add a new numbered one.
 -- shortcut: explicit list because FXServer cannot list resource folders; append new migration names here.
-local MIGRATIONS = { '001_init' }
+local MIGRATIONS = { '001_init', '002_character_houses' }
 
 MySQL.ready(function()
     MySQL.query.await([[CREATE TABLE IF NOT EXISTS schema_migrations (

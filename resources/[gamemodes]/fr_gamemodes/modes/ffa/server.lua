@@ -12,6 +12,12 @@ function D.onPlayerDeath(m, src, killer)
     m:respawn(src)
 end
 
+function D.onBotKill(m, src)
+    local p = m.players[src]
+    p.score = p.kills
+    if p.kills >= D.killLimit then m:finish(src) end
+end
+
 function D.onTick(m)
     local best = 0
     m:each(function(_, p) best = math.max(best, p.kills) end)

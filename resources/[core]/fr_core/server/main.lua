@@ -15,12 +15,16 @@ local function view(p)
     return {
         id = p.src, name = p.name, level = p.level, xp = p.xp, money = p.money, settings = p.settings,
         xpCur = xpFor(p.level), xpNext = xpFor(p.level + 1), admin = FR.isAdmin(p.src), stats = p.stats,
+        needsCharacter = p.charName == nil or p.appearance == nil,
     }
 end
 
 local function pushProfile(p) FR.push(p.src, 'profile', view(p)) end
 
 local function dbReady() return GlobalState.frDb == true end
+
+-- Shared with the other server files of this resource (character.lua).
+CORE = { Players = Players, view = view, push = pushProfile }
 
 -- Loading ---------------------------------------------------------------------------------
 AddEventHandler('playerConnecting', function(_, _, d)
@@ -43,7 +47,7 @@ local function load(src)
     local lic = GetPlayerIdentifierByType(src, 'license')
     if not lic then return DropPlayer(src, Config.Strings.noLicense) end
     local name = (GetPlayerName(src) or 'Player'):sub(1, 64)
-    local row = MySQL.single.await('SELECT id, xp, level, money, settings FROM players WHERE license = ?', { lic })
+    local row = MySQL.single.await('SELECT id, xp, level, money, settings, char_name, appearance FROM players WHERE license = ?', { lic })
     if not row then
         local id = MySQL.insert.await('INSERT INTO players (license, name, money, settings) VALUES (?, ?, ?, ?)',
             { lic, name, Config.StartMoney, json.encode(Config.DefaultSettings) })
@@ -57,8 +61,11 @@ local function load(src)
     for k, v in pairs(Config.DefaultSettings) do
         if type(settings[k]) ~= type(v) then settings[k] = v end
     end
+    local okA, appearance = pcall(json.decode, row.appearance or 'null')
+    if row.char_name then name = row.char_name end
     local p = { id = row.id, src = src, license = lic, name = name, xp = row.xp, level = row.level,
-        money = row.money, settings = settings, stats = {}, ptAt = os.time() }
+        money = row.money, settings = settings, stats = {}, ptAt = os.time(), rpAt = os.time(),
+        charName = row.char_name, appearance = okA and type(appearance) == 'table' and appearance or nil }
     for _, k in ipairs(STATS) do p.stats[k] = stats[k] or 0 end
     Players[src], ByPid[p.id] = p, src
 
@@ -102,6 +109,21 @@ CreateThread(function()
     end
 end)
 
+-- Playtime RP: a small reward for every few minutes online (GTA Online-style passive RP).
+CreateThread(function()
+    local L = Config.Level
+    while true do
+        Wait(30000)
+        local now = os.time()
+        for src, p in pairs(Players) do
+            if now - p.rpAt >= L.playtimeEvery then
+                p.rpAt = now
+                exports[GetCurrentResourceName()]:addXP(src, L.playtimeXP)
+            end
+        end
+    end
+end)
+
 AddEventHandler('playerDropped', function()
     local src = source
     local p = Players[src]
@@ -124,7 +146,9 @@ FR.callback('core:ready', function(src)
     local p = Players[src]
     if not p then return nil end
     TriggerEvent('fr:bus:playerReady', src, p.id)
-    return view(p)
+    local v = view(p)
+    v.appearance = p.appearance
+    return v
 end, 1)
 
 FR.callback('core:profile', function(src) return Players[src] and view(Players[src]) end, 2)

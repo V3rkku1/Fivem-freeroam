@@ -8,8 +8,9 @@ local function inFreeroam(src) return FR.bucket(src) == 0 and not Player(src).st
 
 local function giveLoadout(src)
     local list = {}
+    local level = (exports.fr_core:getProfile(src) or {}).level or 1
     for _, name in ipairs(Loadouts[src] or Config.DefaultLoadout) do
-        if WEAPONS[name] then list[#list + 1] = WEAPONS[name] end
+        if WEAPONS[name] and (WEAPONS[name].rank or 1) <= level then list[#list + 1] = { name = WEAPONS[name].name, ammo = WEAPONS[name].ammo } end
     end
     FR.giveWeapons(src, list, true)
 end
@@ -18,6 +19,12 @@ AddEventHandler('fr:bus:playerReady', function(src, pid)
     local row = MySQL.scalar.await('SELECT weapons FROM player_loadouts WHERE player_id = ?', { pid })
     Loadouts[src] = row and json.decode(row) or Config.DefaultLoadout
     Dead[src] = true -- first spawn is free
+    if exports.fr_core:needsCharacter(src) then return end   -- the creator runs first
+    TriggerClientEvent('fr_freeroam:pickSpawn', src, true)
+end)
+
+AddEventHandler('fr:bus:characterDone', function(src)
+    Dead[src] = true
     TriggerClientEvent('fr_freeroam:pickSpawn', src, true)
 end)
 
@@ -28,8 +35,15 @@ AddEventHandler('playerDropped', function()
 end)
 
 -- Spawning ------------------------------------------------------------------------------------
-FR.callback('freeroam:spawn', function(src, index)
+-- data: spawn index (number) or { index = n } or { house = id } (an apartment the player owns).
+FR.callback('freeroam:spawn', function(src, data)
+    local index, house = data, nil
+    if type(data) == 'table' then index, house = data.index, data.house end
     local s = Config.Spawns[FR.int(index, 1, #Config.Spawns) or 0]
+    if house and GetResourceState('fr_housing') == 'started' then
+        local c = exports.fr_housing:entrance(src, house)
+        s = c and { coords = c } or nil
+    end
     if not s or not inFreeroam(src) then return nil end
     if not Dead[src] then
         local left = Config.TeleportCooldown - (os.time() - (TeleportAt[src] or 0))
@@ -64,7 +78,7 @@ end)
 -- Loadouts -------------------------------------------------------------------------------------
 FR.callback('freeroam:state', function(src)
     local weapons, vehicles = {}, {}
-    for _, w in ipairs(Config.Weapons) do weapons[#weapons + 1] = { name = w.name, label = w.label } end
+    for _, w in ipairs(Config.Weapons) do weapons[#weapons + 1] = { name = w.name, label = w.label, rank = w.rank or 1 } end
     for _, v in ipairs(Config.Vehicles) do vehicles[#vehicles + 1] = { model = v.model, label = v.label } end
     return {
         passive = Player(src).state.passive == true,
@@ -73,6 +87,7 @@ FR.callback('freeroam:state', function(src)
         weapons = weapons,
         loadout = Loadouts[src] or Config.DefaultLoadout,
         max = Config.MaxLoadout,
+        level = (exports.fr_core:getProfile(src) or {}).level or 1,
         vehicles = vehicles,
     }
 end, 2)
@@ -80,8 +95,9 @@ end, 2)
 FR.callback('freeroam:loadout:set', function(src, data)
     if type(data) ~= 'table' or type(data.weapons) ~= 'table' or #data.weapons > Config.MaxLoadout then return false end
     local list, seen = {}, {}
+    local level = (exports.fr_core:getProfile(src) or {}).level or 1
     for _, name in ipairs(data.weapons) do
-        if not WEAPONS[name] or seen[name] then return false end
+        if not WEAPONS[name] or seen[name] or (WEAPONS[name].rank or 1) > level then return false end
         seen[name] = true
         list[#list + 1] = name
     end

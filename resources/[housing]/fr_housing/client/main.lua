@@ -1,0 +1,94 @@
+-- Apartments client: map blips (owned = green house, for sale = white), door prompts, entering, exit marker.
+local S = Config.Strings
+local owned, blips = {}, {}
+
+local function refreshBlips()
+    for _, b in pairs(blips) do RemoveBlip(b) end
+    blips = {}
+    for _, h in ipairs(Config.Houses) do
+        local mine = owned[h.id]
+        local b = AddBlipForCoord(h.entrance.x, h.entrance.y, h.entrance.z)
+        SetBlipSprite(b, mine and 40 or 374)
+        SetBlipColour(b, mine and 2 or 0)
+        SetBlipScale(b, mine and 0.9 or 0.7)
+        SetBlipAsShortRange(b, not mine)
+        BeginTextCommandSetBlipName('STRING')
+        AddTextComponentSubstringPlayerName(mine and S.home or S.forSale)
+        EndTextCommandSetBlipName(b)
+        blips[h.id] = b
+    end
+end
+
+RegisterNetEvent('fr_housing:owned', function(list)
+    owned = {}
+    for _, id in ipairs(list or {}) do owned[id] = true end
+    refreshBlips()
+end)
+
+local function money(n) return tostring(math.floor(n)):reverse():gsub('(%d%d%d)', '%1,'):reverse():gsub('^,', '') end
+
+local function enter(h)
+    local r = FR.await('house:enter', { id = h.id })
+    if not r then return end
+    DoScreenFadeOut(400)
+    FR.waitFor(IsScreenFadedOut, 1000)
+    local c, ped = r.spot, PlayerPedId()
+    RequestCollisionAtCoord(c.x, c.y, c.z)
+    SetEntityCoordsNoOffset(ped, c.x, c.y, c.z, false, false, false)
+    SetEntityHeading(ped, c.w)
+    FreezeEntityPosition(ped, true)
+    FR.waitFor(function() return HasCollisionLoadedAroundEntity(ped) end, 4000)
+    FreezeEntityPosition(ped, false)
+    PlaySoundFrontend(-1, 'DOOR_BUZZ', 'MP_PLAYER_APARTMENT', true)
+    DoScreenFadeIn(500)
+end
+
+local function leave()
+    DoScreenFadeOut(400)
+    FR.waitFor(IsScreenFadedOut, 1000)
+    FR.await('house:leave')
+    Wait(300)
+    DoScreenFadeIn(500)
+end
+
+-- Door prompts outside: one for owners (enter), one for everyone else (listing + buy).
+local function outside() return LocalPlayer.state.bucket == 0 and not IsPedInAnyVehicle(PlayerPedId(), false) end
+for _, h in ipairs(Config.Houses) do
+    local door = vector3(h.entrance.x, h.entrance.y, h.entrance.z)
+    FR.point({ coords = door, radius = 1.5, label = S.enter,
+        cond = function() return owned[h.id] and outside() end,
+        onPress = function() enter(h) end })
+    FR.point({ coords = door, radius = 1.5, label = S.view,
+        cond = function() return not owned[h.id] and outside() end,
+        onPress = function()
+            TriggerEvent('fr_ui:open', 'menu', { title = h.label, items = {
+                { label = S.listing:format(Config.Interiors[h.interior].label, h.area), desc = S.openHub },
+                { label = S.buyFor:format(money(h.price)), right = (h.rank or 1) > 1 and S.needRank:format(h.rank) or '',
+                  call = 'house:buy', data = { id = h.id }, close = true },
+            } })
+        end })
+end
+
+-- Exit marker inside (at the arrival spot) + wardrobe hint via the interaction menu (M).
+for name, i in pairs(Config.Interiors) do
+    FR.point({
+        coords = vector3(i.spot.x, i.spot.y, i.spot.z), radius = 1.2, label = S.leave,
+        cond = function() local st = LocalPlayer.state.house return st and st.interior == name end,
+        onPress = leave,
+    })
+end
+
+AddEventHandler('fr_ui:nui:house:gps', function(d, cb)
+    for _, h in ipairs(Config.Houses) do
+        if h.id == d.id then SetNewWaypoint(h.entrance.x, h.entrance.y) end
+    end
+    cb(true)
+end)
+
+-- Dying inside (rare) sends you back outside so the freeroam respawn flow takes over.
+CreateThread(function()
+    while true do
+        Wait(1000)
+        if LocalPlayer.state.house and IsEntityDead(PlayerPedId()) then FR.await('house:leave') end
+    end
+end)
