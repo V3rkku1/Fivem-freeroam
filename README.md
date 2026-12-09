@@ -122,6 +122,20 @@ Manager flow:
 
 The manifest globs `modes/*/`, so no other file changes are needed.
 
+## Updating with git (no re-download)
+
+Keep the repo as a git clone and link its `resources` folder into the server, then `git pull` to update.
+
+Windows (run once in `server-data`, Command Prompt):
+```
+git clone -b claude/fivem-server-base-hldd7z https://github.com/V3rkku1/Fivem-freeroam fr-src
+rmdir /s /q "resources\[fr]"
+mklink /J "resources\[fr]" "fr-src\resources"
+```
+Linux: `git clone -b claude/fivem-server-base-hldd7z https://github.com/V3rkku1/Fivem-freeroam fr-src && rm -rf 'resources/[fr]' && ln -s ../fr-src/resources 'resources/[fr]'`
+
+Update: `cd fr-src && git pull --ff-only`, then restart the server (or `restart <resource>` in the txAdmin console). To automate, schedule that pull a few minutes before a txAdmin scheduled restart (Windows Task Scheduler or cron). `server.cfg` is not touched by updates; garage layouts (`fr_garage/data/layouts.json`) are git-ignored and survive pulls. Do not edit files inside `fr-src`, or the pull will refuse to merge.
+
 ## Testing apartments and offices
 
 1. Make sure `ensure fr_housing` is in `server.cfg` (after `fr_garage`). Restart; the console prints `[fr_data] applied 003_office_safe`.

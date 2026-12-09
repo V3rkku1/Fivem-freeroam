@@ -4,3 +4,6 @@ txData/
 *.log
 node_modules/
 .DS_Store
+
+# Saved in-game by admins; must survive git pull
+resources/[[]garage]/fr_garage/data/layouts.json
