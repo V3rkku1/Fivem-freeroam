@@ -361,14 +361,24 @@ function vehicleCards(d) {
 function manageDetail(v) {
     const g = S.garage.garages;
     const cur = g.find(x => x.id === v.garage) || g[0];
-    const slots = n => Array.from({ length: n }, (_, i) => [i + 1, `${t('slot')} ${i + 1}`]);
     return `<h2>${esc(v.label)}</h2><p class="muted">${esc(v.model)} · ${esc(v.plate)}</p>
         <div class="form"><h4>${t('rename')}</h4><input id="veh-name" maxlength="24" value="${esc(v.label)}"><br>
         <button class="btn" data-act="rename" data-id="${v.id}">${t('save')}</button>
         <h4>${t('move')}</h4>
         <label>${t('garage')}<select id="veh-garage" data-act="moveGarage">${opts(g.map(x => [x.id, x.label]), cur?.id)}</select></label>
-        <label>${t('slot')}<select id="veh-slot">${opts(slots(cur?.slots || 0), v.slot)}</select></label>
+        <p class="muted small">${t('bayHelp')}</p>
+        <div class="baygrid" id="veh-bays">${bayGrid(v, cur)}</div>
         <button class="btn primary" data-act="move" data-id="${v.id}">${t('confirm')}</button></div>`;
+}
+
+// Bay picker: every bay of the garage, with the car parked in it. Picking a taken bay swaps the two cars.
+function bayGrid(v, g) {
+    S.pickBay = g && v.garage === g.id ? v.slot : null;
+    return Array.from({ length: g?.slots || 0 }, (_, i) => {
+        const n = i + 1, car = S.garage.vehicles.find(x => x.garage === g.id && x.slot === n);
+        return `<button class="bay ${car?.id === v.id ? 'cur sel' : car ? 'taken' : ''}" data-act="pickBay" data-n="${n}">
+            <b>${n}</b><span>${car ? esc(car.label) : t('bayFree')}</span></button>`;
+    }).join('');
 }
 
 // Click and change delegation ---------------------------------------------------------------------
@@ -439,7 +449,8 @@ const Acts = {
     },
     manage: el => openDetail(manageDetail(S.garage.vehicles.find(x => x.id === Number(el.dataset.id)))),
     rename: el => after(call('garage:rename', { id: Number(el.dataset.id), label: $('#veh-name').value })),
-    move: el => after(call('garage:move', { id: Number(el.dataset.id), garage: Number($('#veh-garage').value), slot: Number($('#veh-slot').value) })),
+    move: el => S.pickBay ? after(call('garage:move', { id: Number(el.dataset.id), garage: Number($('#veh-garage').value), slot: S.pickBay })) : sound('error'),
+    pickBay: el => { S.pickBay = Number(el.dataset.n); $$('#veh-bays .bay').forEach(b => b.classList.toggle('sel', b === el)); sound('click'); },
     board: el => { S.lb = el.dataset.id; renderTab(); },
     setting: el => after(call('core:setting', { key: el.dataset.key, value: !el.classList.contains('on') }), false),
     toggleClass: el => el.classList.toggle('on'),
@@ -457,7 +468,8 @@ const Changes = {
     setAccess: el => call('garage:setAccess', { ppid: Number(el.dataset.id), access: el.value }),
     moveGarage: el => {
         const g = S.garage.garages.find(x => x.id === Number(el.value));
-        $('#veh-slot').innerHTML = opts(Array.from({ length: g?.slots || 0 }, (_, i) => [i + 1, `${t('slot')} ${i + 1}`]));
+        const v = S.garage.vehicles.find(x => x.id === Number($('[data-act=move]').dataset.id));
+        $('#veh-bays').innerHTML = bayGrid(v, g);
     },
 };
 document.addEventListener('click', e => {

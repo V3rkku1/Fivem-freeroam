@@ -42,7 +42,7 @@ Config.Strings = {
     st_stored = 'Stored', st_out = 'Out', st_destroyed = 'Destroyed', st_claiming = 'Claim pending', st_impounded = 'Impounded',
     request = 'Request', claim = 'Claim', claimInstant = 'Instant claim', retrieve = 'Retrieve', favorite = 'Favorite',
     unfavorite = 'Unfavorite', returnVeh = 'Return', manage = 'Manage', rename = 'Rename', move = 'Move to',
-    garage = 'Garage', slot = 'Bay', noVehicles = 'No vehicles yet. Visit the dealer.',
+    garage = 'Garage', slot = 'Bay', bayFree = 'Empty', bayHelp = 'Pick a bay. A taken bay swaps the two cars.', noVehicles = 'No vehicles yet. Visit the dealer.',
     buy = 'Buy', owned = 'Owned', setDefault = 'Set default', isDefault = 'Default', access = 'Visitors',
     acc_owner = 'Only me', acc_party = 'Party', acc_all = 'Everyone', slots = '%s cars',
     testDrive = 'Test drive', search = 'Search…', replaceTitle = 'All garages full — pick a car to replace',

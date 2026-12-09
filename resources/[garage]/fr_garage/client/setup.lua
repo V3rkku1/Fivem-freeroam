@@ -1,6 +1,7 @@
 -- Admin garage setup: a freecam to place the entry spot, the elevator (multi-floor garages) and one parking bay per car.
 -- Starts by itself the first time an admin enters an interior with no layout; /frgaragesetup redoes it.
 -- Skipped: gizmo libraries; a camera raycast plus a see-through car is enough to place spots precisely.
+-- Keys: mouse look, WASD move, Space/Ctrl up/down, Shift fast, Enter place, F repeat spacing, Q/E turn 90, scroll turn 5, Backspace undo, Esc cancel.
 local S = Config.Strings
 local active = false
 
@@ -28,6 +29,25 @@ local function marker(c, r, g, b)
     DrawMarker(1, c.x, c.y, c.z, 0, 0, 0, 0, 0, 0, 1.2, 1.2, 0.8, r, g, b, 170, false, false, 2, false, nil, nil, false)
 end
 
+local function label3d(c, text)
+    SetDrawOrigin(c.x, c.y, c.z, 0)
+    SetTextScale(0.0, 0.45)
+    SetTextFont(4)
+    SetTextCentre(true)
+    SetTextOutline()
+    BeginTextCommandDisplayText('STRING')
+    AddTextComponentSubstringPlayerName(text)
+    EndTextCommandDisplayText(0.0, 0.0)
+    ClearDrawOrigin()
+end
+
+local function tooClose(placed, c)
+    for _, p in ipairs(placed) do
+        if p.kind == 'bay' and #(vector3(p.x, p.y, p.z) - c) < 2.2 then return true end
+    end
+    return false
+end
+
 local function run()
     FR.waitFor(function() return LocalPlayer.state.garage ~= nil end, 3000)   -- state bag may land after the event
     local g = LocalPlayer.state.garage
@@ -46,6 +66,7 @@ local function run()
     SetEntityVisible(ped, false, false)
     local preview = ghost(hash, start, 0.0, 170)
     local placed, ghosts, heading, cancelled = {}, {}, 0.0, false
+    local shownStep
 
     while #placed < #steps and LocalPlayer.state.garage do
         DisableAllControlActions(0)
@@ -58,26 +79,48 @@ local function run()
             + right * (GetDisabledControlNormal(0, 35) - GetDisabledControlNormal(0, 34))
             + vector3(0.0, 0.0, (IsDisabledControlPressed(0, 22) and 1.0 or 0.0) - (IsDisabledControlPressed(0, 36) and 1.0 or 0.0))
         SetCamCoord(cam, GetCamCoord(cam) + move * (IsDisabledControlPressed(0, 21) and 0.5 or 0.12))
-        if IsDisabledControlJustPressed(0, 241) then heading = heading + 5.0 end
+        if IsDisabledControlJustPressed(0, 241) then heading = heading + 5.0 end   -- scroll: fine turn
         if IsDisabledControlJustPressed(0, 242) then heading = heading - 5.0 end
+        if IsDisabledControlJustPressed(0, 44) then heading = heading + 90.0 end   -- Q / E: quarter turn
+        if IsDisabledControlJustPressed(0, 38) then heading = heading - 90.0 end
 
         local step = steps[#placed + 1]
-        FR.help(S.setupStep:format(step.label))
+        if shownStep ~= #placed then
+            shownStep = #placed
+            TriggerEvent('fr_ui:push', 'hud', { title = S.setupTitle, objective = ('%s (%s/%s)'):format(step.label, #placed + 1, #steps) })
+        end
+        FR.help(step.kind == 'bay' and S.setupKeysBay or S.setupKeys)
         local hit = aim(cam, preview)
+        local blocked = hit and step.kind == 'bay' and tooClose(placed, hit)
         SetEntityVisible(preview, hit ~= nil and step.kind == 'bay', false)
         if hit and step.kind == 'bay' then
             SetEntityCoordsNoOffset(preview, hit.x, hit.y, hit.z + 0.5, false, false, false)
             SetEntityHeading(preview, heading)
+            if blocked then marker(hit, 255, 60, 60) end
+            label3d(vector3(hit.x, hit.y, hit.z + 2.0), blocked and S.setupOverlap or ('#%s'):format(#placed + 1 - (#steps - g.need)))
         elseif hit then
             marker(hit, 120, 170, 255)
         end
-        for _, p in ipairs(placed) do if p.kind ~= 'bay' then marker(vector3(p.x, p.y, p.z - 1.0), 60, 220, 120) end end
+        local n = 0
+        for _, p in ipairs(placed) do
+            if p.kind == 'bay' then n = n + 1 label3d(vector3(p.x, p.y, p.z + 1.5), ('#%s'):format(n))
+            else marker(vector3(p.x, p.y, p.z - 1.0), 60, 220, 120) label3d(vector3(p.x, p.y, p.z + 0.5), p.kind == 'entry' and S.setupEntryTag or S.setupElevatorTag) end
+        end
 
-        if hit and IsDisabledControlJustPressed(0, 201) then         -- Enter: place
+        -- F: next bay at the same spacing and angle as the last two (fills a row fast).
+        local a, b = placed[#placed - 1], placed[#placed]
+        local repeatBay = step.kind == 'bay' and a and b and a.kind == 'bay' and b.kind == 'bay'
+            and { kind = 'bay', x = 2 * b.x - a.x, y = 2 * b.y - a.y, z = b.z, w = b.w }
+
+        if hit and not blocked and IsDisabledControlJustPressed(0, 201) then         -- Enter: place
             local bay = step.kind == 'bay'
             local p = { kind = step.kind, x = hit.x, y = hit.y, z = hit.z + (bay and 0.5 or 1.0), w = bay and heading or rz }
             placed[#placed + 1] = p
             if bay then ghosts[#placed] = ghost(hash, p, heading, 120) end
+            PlaySoundFrontend(-1, 'SELECT', 'HUD_FRONTEND_DEFAULT_SOUNDSET', true)
+        elseif repeatBay and IsDisabledControlJustPressed(0, 23) then
+            placed[#placed + 1] = repeatBay
+            ghosts[#placed] = ghost(hash, repeatBay, repeatBay.w, 120)
             PlaySoundFrontend(-1, 'SELECT', 'HUD_FRONTEND_DEFAULT_SOUNDSET', true)
         elseif IsDisabledControlJustPressed(0, 194) and #placed > 0 then   -- Backspace: undo
             if ghosts[#placed] then DeleteEntity(ghosts[#placed]) ghosts[#placed] = nil end
@@ -94,6 +137,7 @@ local function run()
     for _, p in ipairs(placed) do
         if p.kind == 'bay' then data.bays[#data.bays + 1] = p else data[p.kind] = p end
     end
+    TriggerEvent('fr_ui:push', 'hud', false)
     DeleteEntity(preview)
     for _, v in pairs(ghosts) do DeleteEntity(v) end
     SetModelAsNoLongerNeeded(hash)
