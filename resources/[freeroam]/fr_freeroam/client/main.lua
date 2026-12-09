@@ -42,21 +42,25 @@ end)
 local function buildMenu()
     local inFreeroam = LocalPlayer.state.bucket == 0
     local items = {}
-    items[#items + 1] = { label = S.menuVehicle, ['local'] = 'garage:pvMenu' }
+    items[#items + 1] = { label = S.menuVehicle, desc = S.menuVehicleDesc, ['local'] = 'garage:pvMenu' }
     if inFreeroam then
-        local passive = LocalPlayer.state.passive == true
-        items[#items + 1] = { label = S.menuPassive, right = passive and S.on or S.off, call = 'freeroam:passive', data = { on = not passive }, close = true }
-        items[#items + 1] = { label = S.menuEvent, call = 'freeroam:event:join', close = true }
-        local tools = {}
-        for _, v in ipairs(Config.Vehicles) do tools[#tools + 1] = { label = v.label, call = 'freeroam:vehicle', data = { model = v.model }, close = true } end
-        tools[#tools + 1] = { label = S.menuRepair, ['local'] = 'freeroam:vehtool', data = { action = 'repair' }, close = true }
-        tools[#tools + 1] = { label = S.menuFlip, ['local'] = 'freeroam:vehtool', data = { action = 'flip' }, close = true }
-        items[#items + 1] = { label = S.menuTools, items = tools }
-        items[#items + 1] = { label = S.menuSpawn, ['local'] = 'freeroam:openSpawn', close = true }
+        items[#items + 1] = { label = S.menuPassive, desc = S.menuPassiveDesc, check = LocalPlayer.state.passive == true, call = 'freeroam:passive' }
+        items[#items + 1] = { label = S.menuEvent, desc = S.menuEventDesc, call = 'freeroam:event:join', close = true }
+        local cars = {}
+        for _, v in ipairs(Config.Vehicles) do cars[#cars + 1] = { label = v.label, data = { model = v.model } } end
+        items[#items + 1] = { label = S.menuTools, desc = S.menuToolsDesc, items = {
+            { label = S.menuSpawnVeh, desc = S.menuSpawnVehDesc, list = cars, call = 'freeroam:vehicle', close = true },
+            { label = S.menuRepair, ['local'] = 'freeroam:vehtool', data = { action = 'repair' } },
+            { label = S.menuFlip, ['local'] = 'freeroam:vehtool', data = { action = 'flip' } },
+        } }
+        items[#items + 1] = { label = S.menuSpawn, desc = S.menuSpawnDesc, ['local'] = 'freeroam:openSpawn', close = true }
     end
-    local emotes = { { label = S.menuStopEmote, ['local'] = 'freeroam:emote', data = { index = 0 } } }
-    for i, e in ipairs(Config.Emotes) do emotes[#emotes + 1] = { label = e.label, ['local'] = 'freeroam:emote', data = { index = i } } end
-    items[#items + 1] = { label = S.menuEmotes, items = emotes }
+    local emotes = {}
+    for i, e in ipairs(Config.Emotes) do emotes[#emotes + 1] = { label = e.label, data = { index = i } } end
+    items[#items + 1] = { label = S.menuEmotes, desc = S.menuEmotesDesc, items = {
+        { label = S.menuPlayEmote, list = emotes, ['local'] = 'freeroam:emote' },
+        { label = S.menuStopEmote, ['local'] = 'freeroam:emote', data = { index = 0 } },
+    } }
     items[#items + 1] = { label = S.menuSettings, ['local'] = 'freeroam:hubTab', data = { tab = 'settings' }, close = true }
     return { title = S.menuTitle, items = items }
 end

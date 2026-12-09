@@ -1,0 +1,33 @@
+/* Theme for the cfx chat resource. Overrides its default blue boxes; !important beats chat's inline window style. */
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@500;600&family=Rajdhani:wght@700&display=swap');
+
+.chat-window {
+    top: 38vh !important; left: 3vh !important; width: 30vw !important; height: 28vh !important;
+    background: transparent !important;
+    -webkit-mask-image: linear-gradient(transparent, #000 12%);
+}
+.chat-messages { height: 100%; margin: 0; font: 500 1.55vh/1.45 Inter, system-ui, sans-serif; color: #e9ecf5; }
+.msg {
+    width: fit-content; max-width: 100%; margin: 0 0 .45vh; padding: .45vh 1vh;
+    background: rgba(12, 14, 22, .7); border-left: .3vh solid #5b8cff; border-radius: .5vh;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, .8); animation: fr-in .2s ease-out;
+}
+.msg b { font: 700 1.7vh Rajdhani, sans-serif; letter-spacing: .02em; margin-right: .7vh; }
+.multiline { margin-left: 0; text-indent: 0; }
+
+.chat-input { top: 67vh !important; left: 3vh !important; width: 30vw !important; font-size: 1.6vh; }
+.chat-input > div.input {
+    background: rgba(12, 14, 22, .92); border: 1px solid rgba(91, 140, 255, .6); border-radius: .7vh;
+    box-shadow: 0 0 0 .3vh rgba(91, 140, 255, .2), 0 1vh 3vh rgba(0, 0, 0, .4);
+}
+.prefix { position: static; align-self: center; padding: 0 .3vh 0 1.1vh; color: #5b8cff; font-size: 1.6vh; }
+textarea { font: 500 1.6vh/1.85vh Inter, system-ui, sans-serif; color: #e9ecf5; padding: 1vh; }
+
+.suggestions {
+    margin-top: .6vh; padding: .8vh 1.2vh; border: 1px solid rgba(255, 255, 255, .08); border-radius: .7vh;
+    background: rgba(12, 14, 22, .92); font: 500 1.5vh Inter, system-ui, sans-serif;
+}
+.suggestion { margin-bottom: .4vh; }
+.help, .disabled { color: #8a93a8; }
+
+@keyframes fr-in { from { opacity: 0; transform: translateX(1vh); } }

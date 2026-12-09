@@ -18,6 +18,7 @@ set mysql_connection_string "mysql://fivem:CHANGE_ME@127.0.0.1/fivem?charset=utf
 
 # Default cfx resources (no spawnmanager / basic-gamemode: fr_core handles spawning)
 ensure chat
+ensure fr_chat
 
 # Stack, in dependency order
 ensure oxmysql

@@ -29,6 +29,7 @@ Do **not** run `spawnmanager` or `basic-gamemode`: `fr_core` owns spawning.
 | `[data]` | `fr_data` | Runs SQL migrations, then sets `GlobalState.frDb`. |
 | `[core]` | `fr_core` | Profiles, money/XP/levels, stats, bans, routing buckets, callbacks, world markers, admin, leaderboards. |
 | `[ui]` | `fr_ui` | NUI: hub (F1), menus, HUD, toasts, queue pill, results, scoreboard (TAB). |
+| `[ui]` | `fr_chat` | Theme for the cfx `chat` resource. Ensure it after `chat`. |
 | `[freeroam]` | `fr_freeroam` | Spawn picker, loadouts, passive mode, interaction menu (M), emotes, weather/clock, freeroam events. |
 | `[garage]` | `fr_garage` | Properties, garages and interiors, personal vehicles, mechanic, insurance, impound, dealer, mod shop. |
 | `[gamemodes]` | `fr_gamemodes` | Manager, matchmaking, parties, and modes: TDM, FFA, Racing, CTF, KOTH, LTS, Derby, Cops & Robbers, Vigilante, Hunted. |

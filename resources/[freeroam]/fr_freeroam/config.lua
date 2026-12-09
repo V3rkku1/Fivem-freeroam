@@ -136,5 +136,13 @@ Config.Strings = {
     menuTitle = 'Interaction', menuVehicle = 'Personal vehicle', menuPassive = 'Passive mode', menuEmotes = 'Emotes',
     menuStopEmote = 'Stop emote', menuTools = 'Vehicle tools', menuRepair = 'Repair vehicle', menuFlip = 'Flip vehicle',
     menuEvent = 'Join freeroam event', menuSettings = 'Settings', menuSpawn = 'Change spawn point',
+    menuSpawnVeh = 'Spawn vehicle', menuPlayEmote = 'Play emote',
+    menuVehicleDesc = 'Remote controls, mechanic delivery and insurance claims.',
+    menuPassiveDesc = 'Ghosted: you cannot deal or take player damage.',
+    menuEventDesc = 'Opt in to the running freeroam event.',
+    menuToolsDesc = 'Free vehicles, repair and flip.',
+    menuSpawnVehDesc = 'Use Left/Right to pick, Enter to spawn. Replaces your last free vehicle.',
+    menuSpawnDesc = 'Teleport to a spawn point (cooldown).',
+    menuEmotesDesc = 'Use Left/Right to pick an emote.',
     on = 'On', off = 'Off',
 }

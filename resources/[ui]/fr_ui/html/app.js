@@ -78,7 +78,7 @@ const On = {
     queue: d => queuePill(d),
     results: d => openLayer('results', d),
     scoreboard: d => scoreboard(d),
-    menu: d => isOpen('menu') && !d.replace ? (Menu.stack.push(d), Menu.sel = 0, Menu.render()) : openLayer('menu', d),
+    menu: d => isOpen('menu') && !d.replace ? Menu.push(d) : openLayer('menu', d),
     modshop: d => isOpen('modshop') && Views.modshop.update(d),
 };
 window.addEventListener('message', e => On[e.data?.type]?.(e.data.data));
@@ -403,40 +403,67 @@ document.addEventListener('click', e => {
 });
 document.addEventListener('change', e => { const el = e.target.closest('[data-act]'); if (el) Changes[el.dataset.act]?.(el); });
 
-// Generic list menu (interaction menu, choices). Items: {label, desc, right, call, local, data, items, close}
+// Interaction menu, vMenu/NativeUI style. Items: {label, desc, right, call, local, data, items, close, check, list, idx}
+// check: checkbox row, sends data.on = !check and flips on success. list: [{label, data}] cycled with Left/Right, Enter sends the option's data.
 const Menu = {
-    stack: [], sel: 0,
+    stack: [],
+    get m() { return this.stack[this.stack.length - 1]; },
+    push(m) { m.sel = 0; this.stack.push(m); this.render(); },
     render() {
-        const m = this.stack[this.stack.length - 1];
+        const m = this.m;
         if (!m) return;
-        const it = m.items[this.sel];
-        $('#menu-panel').innerHTML = `<div class="menu-head"><h3>${esc(m.title)}</h3></div>
-            <div class="menu-items">${m.items.map((x, i) => `<div class="item ${i === this.sel ? 'sel' : ''}" data-i="${i}"><span>${esc(x.label)}</span><span class="right">${esc(x.right ?? (x.items ? '›' : ''))}</span></div>`).join('')}</div>
-            <div class="menu-desc">${esc(it?.desc || '')}</div>`;
+        const n = m.items.length, it = m.items[m.sel];
+        const right = x => x.check !== undefined ? `<i class="check ${x.check ? 'on' : ''}"></i>`
+            : x.list ? `<span class="opt"><b data-dir="-1">‹</b>${esc(x.list[x.idx ?? 0]?.label)}<b data-dir="1">›</b></span>`
+            : `<span class="right">${esc(x.right ?? (x.items ? '›' : ''))}</span>`;
+        $('#menu-panel').innerHTML = `<div class="vm-banner">${esc(this.stack[0].title)}</div>
+            <div class="vm-sub"><span>${esc(m.title)}</span><span>${n ? m.sel + 1 : 0} / ${n}</span></div>
+            <div class="vm-items">${m.items.map((x, i) => `<div class="item ${i === m.sel ? 'sel' : ''} ${x.call || x.local || x.items || x.list ? '' : 'off'}" data-i="${i}"><span>${esc(x.label)}</span>${right(x)}</div>`).join('')}</div>
+            ${it?.desc ? `<div class="vm-desc">${esc(it.desc)}</div>` : ''}`;
         $('#menu-panel .item.sel')?.scrollIntoView({ block: 'nearest' });
     },
+    move(d) { const m = this.m, n = m?.items.length; if (!n) return; m.sel = (m.sel + d + n) % n; sound('hover'); this.render(); },
+    cycle(d) {
+        const it = this.m?.items[this.m.sel];
+        if (!it?.list?.length) return false;
+        it.idx = ((it.idx ?? 0) + d + it.list.length) % it.list.length;
+        sound('hover');
+        this.render();
+        return true;
+    },
     async activate(i) {
-        const m = this.stack[this.stack.length - 1], it = m?.items[i];
+        const it = this.m?.items[i];
         if (!it) return;
+        if (it.items) { sound('click'); return this.push({ title: it.label, items: it.items }); }
+        if (!it.call && !it.local) return sound('error');
         sound('click');
-        if (it.items) { this.stack.push({ title: it.label, items: it.items }); this.sel = 0; return this.render(); }
-        const r = it.call ? await call(it.call, it.data) : it.local ? await local(it.local, it.data) : null;
-        if (r && r.items) { this.stack.push(r); this.sel = 0; return this.render(); }
+        const data = it.list ? it.list[it.idx ?? 0]?.data : it.check !== undefined ? { ...it.data, on: !it.check } : it.data;
+        const r = it.call ? await call(it.call, data) : await local(it.local, data);
+        if (r && r.items) return this.push(r);
+        if (r && it.check !== undefined) { it.check = !it.check; this.render(); }
         if (it.close) closeLayer('menu');
     },
-    back() { sound('back'); if (this.stack.length > 1) { this.stack.pop(); this.sel = 0; this.render(); } else closeLayer('menu'); },
+    back() { sound('back'); if (this.stack.length > 1) { this.stack.pop(); this.render(); } else closeLayer('menu'); },
 };
 Views.menu = {
-    open(d) { Menu.stack = [d]; Menu.sel = 0; Menu.render(); },
+    open(d) { Menu.stack = []; Menu.push(d); },
     key(e) {
-        const n = Menu.stack[Menu.stack.length - 1]?.items.length || 0;
-        if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { Menu.sel = (Menu.sel + (e.key === 'ArrowDown' ? 1 : n - 1)) % n; sound('hover'); Menu.render(); return true; }
-        if (e.key === 'Enter') { Menu.activate(Menu.sel); return true; }
-        if (e.key === 'Backspace' || e.key === 'Escape') { Menu.back(); return true; }
-        if (e.key.toLowerCase() === 'm') { closeLayer('menu'); return true; }
+        const k = e.key;
+        if (k === 'ArrowDown' || k === 'ArrowUp') { Menu.move(k === 'ArrowDown' ? 1 : -1); return true; }
+        if (k === 'ArrowLeft' || k === 'ArrowRight') return Menu.cycle(k === 'ArrowRight' ? 1 : -1);
+        if (k === 'Enter') { Menu.activate(Menu.m?.sel); return true; }
+        if (k === 'Backspace' || k === 'Escape') { Menu.back(); return true; }
+        if (k.toLowerCase() === 'm') { closeLayer('menu'); return true; }
     },
 };
-$('#menu-panel').addEventListener('click', e => { const it = e.target.closest('.item'); if (it) { Menu.sel = +it.dataset.i; Menu.activate(Menu.sel); } });
+$('#menu-panel').addEventListener('click', e => {
+    const it = e.target.closest('.item');
+    if (!it) return;
+    Menu.m.sel = +it.dataset.i;
+    const dir = e.target.closest('[data-dir]');
+    if (dir) Menu.cycle(+dir.dataset.dir); else Menu.activate(Menu.m.sel);
+});
+$('#menu-panel').addEventListener('wheel', e => Menu.move(Math.sign(e.deltaY)));
 
 // Spawn picker ------------------------------------------------------------------------------------
 Views.spawn = {
